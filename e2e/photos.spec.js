@@ -19,7 +19,8 @@ test('members preview, save, replace and remove cabinet photos',async({page})=>{
   await page.locator('#home-bottle').click();await page.locator('#bottle-form [name=name]').fill('Wild Turkey 101');
   await page.locator('#bottle-image summary').click();await page.locator('#photo-upload').setInputFiles({name:'my-bottle.png',mimeType:'image/png',buffer:fixture});await expect(page.locator('#photo-preview img')).toBeVisible();await expect(page.locator('#photo-status')).toHaveText('Photo selected. Save the bottle to keep it.');
   expect((await (await page.request.get(base+'/api/state')).json()).bottles).toHaveLength(0);
-  await page.locator('#bottle-form [type=submit]').click();await expect(page.locator('#bottle-dialog')).not.toBeVisible();await page.locator('#cabinet-nav').click();
+  await page.locator('#bottle-form [type=submit]').click();await expect(page.locator('#bottle-dialog')).not.toBeVisible();await expectContainedPhoto(page.locator('#my-shelf .miniature'));
+  await page.locator('#cabinet-nav').click();
   await expect(page.locator('#bottles .cabinet-photo')).toHaveCount(1);expect(await page.locator('#bottles .cabinet-photo').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await expectContainedPhoto(page.locator('#bottles .bottle-art'));
   const photoBox=await page.locator('#bottles .cabinet-photo').boundingBox(),bodyBox=await page.locator('#bottles .card-body').boundingBox();expect(photoBox.y+photoBox.height<=bodyBox.y+1||photoBox.x+photoBox.width<=bodyBox.x+1).toBe(true);

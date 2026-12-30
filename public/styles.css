@@ -227,6 +227,7 @@ main>section,main>footer,main>header{max-width:1220px;margin-inline:auto}
 #my-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #my-shelf button{flex-direction:column;align-items:stretch;padding:0 0 14px;overflow:hidden;gap:6px}
 .miniature{display:grid;place-items:center;height:145px;background:radial-gradient(ellipse at bottom,#ecd3a9,#f6eee2 80%);margin-bottom:6px}
+.miniature img{position:static;padding:0}
 .miniature svg,.miniature img{width:100%;max-width:100%;height:125px;object-fit:contain;filter:drop-shadow(4px 6px 5px #44270c26)}
 #my-shelf strong,.flight-link strong{font:19px/1.18 Georgia;letter-spacing:-.03em;overflow-wrap:anywhere;display:block}
 #my-shelf strong,#my-shelf small{padding:0 10px}
