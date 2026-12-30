@@ -361,3 +361,58 @@ test('empty palate preview is explicit, temporary and never creates society data
   assert.equal(get('#palate-title').textContent,'My palate');
   assert.doesNotMatch(get('#palate-body').innerHTML,/Orchard Hill/);
 });
+
+test('cabinet report scopes purchases and separates low, empty, favorite and unpriced bottles',()=>{
+  const {run}=harness();
+  run(`
+    state.bottles=[
+      {id:1,member_id:1,name:'Rye',price:40.10,remaining:25,proof:100,distillery:'Oak   Lane',rating:'Favorite'},
+      {id:2,member_id:1,name:'Corn',price:0,remaining:0,proof:null,distillery:' oak lane '},
+      {id:3,member_id:1,name:'Gift',price:null,remaining:26,proof:0,distillery:''},
+      {id:4,member_id:1,name:'Bourbon',price:10.20,remaining:5,proof:105,distillery:'Valley'},
+      {id:5,member_id:2,name:'Private',price:100,remaining:12,proof:90}
+    ];
+    const mine=cabinetReport(state.bottles,'1');
+  `);
+  assert.equal(run('mine.count'),4);
+  assert.equal(run('mine.paid.total'),50.30);
+  assert.equal(run('mine.paid.count'),3);
+  assert.equal(run('mine.proof'),102.5);
+  assert.equal(run('mine.proofCount'),2);
+  assert.equal(run("mine.low.map(b=>b.id).join()"),'4,1');
+  assert.equal(run('mine.empty.length'),1);
+  assert.equal(run('mine.favorites.length'),1);
+  assert.equal(run('mine.distilleries[0].bottles.length'),2);
+  assert.equal(run("cabinetReport(state.bottles,'').paid.total"),150.30);
+  const card=run('cabinetCard(mine,false,false)');
+  assert.match(card,/3 of 4 priced/);
+  assert.match(card,/\$16.77 average/);
+  assert.doesNotMatch(card,/Private/);
+  assert.equal(run("state.bottles.map(b=>b.id).join()"),'1,2,3,4,5');
+});
+
+test('cabinet preview is read only, resets on reopen and never mixes with live records',()=>{
+  const {get,run}=harness();
+  get('#storage-dialog').showModal=()=>{};
+  run("currentUser={member_id:1};state.members=[{id:1,name:'Alex'}]");
+  get('#cabinet-insights').onclick();
+  assert.equal(get('#storage-sample').hidden,false);
+  get('#storage-sample').onclick();
+  const card=get('#storage-body').innerHTML;
+  assert.match(card,/Sample cabinet/);
+  assert.match(card,/Orchard Hill/);
+  assert.doesNotMatch(card,/data-stock=/);
+  assert.equal(run('state.bottles.length'),0);
+  run("state.bottles=[{id:7,member_id:1,name:'<script>',distillery:'<svg>',remaining:10,price:null}]");
+  get('#cabinet-insights').onclick();
+  assert.equal(get('#storage-sample').hidden,true);
+  const live=get('#storage-body').innerHTML;
+  assert.match(live,/No prices yet/);
+  assert.match(live,/&lt;script&gt;/);
+  assert.match(live,/data-stock="7"/);
+  assert.doesNotMatch(live,/Orchard Hill|<svg>|<script>/);
+  run('detail=id=>state.opened=id');
+  get('#storage-dialog').close=()=>{};
+  get('#storage-body').onclick({target:{closest:()=>({dataset:{stock:'7'}})}});
+  assert.equal(run('state.opened'),7);
+});

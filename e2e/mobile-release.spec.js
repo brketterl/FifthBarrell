@@ -19,6 +19,18 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     const flight=await post('events',{name:'December',event_date:'2026-12-01',tasting_mode:'open'});
     const pour=await post('events/'+flight.id+'/pours',{whiskey_name:'Rye'});
     await page.goto(base);
+    await page.click('#cabinet-nav');
+    await page.click('#cabinet-insights');
+    await page.click('#storage-sample');
+    await expect(page.locator('#storage-body')).toContainText('Sample cabinet');
+    await page.locator('#storage-body .stock-group summary').first().click();
+    await expect(page.locator('button.stock-row')).toHaveCount(0);
+    for(const width of [320,375,390,430]){
+      await page.setViewportSize({width,height:width===320?568:844});
+      await expect.poll(()=>page.locator('#storage-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.querySelector('.close').getBoundingClientRect().bottom<=innerHeight)).toBeTruthy();
+    }
+    await page.click('#storage-dialog .close');
+    await page.click('#home-nav');
     await page.click('#home-bottle');
     await page.fill('#lookup','Unique house blend test xyz');
     await expect(page.locator('.ai-suggestion')).toBeVisible();
@@ -56,6 +68,10 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
         })).toBeTruthy();
       }
     }
+    await page.click('#cabinet-insights');
+    await expect(page.locator('#storage-sample')).toBeHidden();
+    await expect(page.locator('#storage-body')).toContainText('101.1 proof');
+    await page.click('#storage-dialog .close');
     await page.click('#favorites-only');
     await expect(page.locator('#bottles .bottle-card')).toHaveCount(0);
     await page.fill('#search','zzz');

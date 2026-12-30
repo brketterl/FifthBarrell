@@ -40,10 +40,12 @@ function render() {
   const bottles=collection.filter(b=>(!stars||(stars==='unrated'?b.stars==null:stars==='4+'?b.stars>=4:b.stars===Number(stars)))&&(!rating||b.rating===rating)&&(`${b.name} ${b.distillery}`.toLowerCase().includes(q)));
   const sort=$('#sort').value;
   bottles.sort((a,b)=>sort==='stars'?(b.stars??0)-(a.stars??0)||b.id-a.id:sort==='name'?a.name.localeCompare(b.name):sort==='price'?(b.price??-1)-(a.price??-1):sort==='remaining'?a.remaining-b.remaining:b.id-a.id);
+  const paid=paidSummary(collection);
   $('#stat-bottles').textContent=collection.length;
-  $('#stat-value').textContent=money(collection.reduce((sum,b)=>sum+(b.price??0),0));
+  $('#stat-value').textContent=paid.count?money(paid.total):'—';
   $('#stat-favorites').textContent=collection.filter(b=>b.rating==='Favorite').length;
-  $('#stat-members').textContent=state.members.length;
+  const scope=member?owner(Number(member))+'’s cabinet':'Society · '+state.members.length+(state.members.length===1?' member':' members');
+  $('#insight-scope').textContent=scope+(collection.length&&paid.count<collection.length?' · '+paid.count+' of '+collection.length+' priced':'');
   $('#collection-heading').textContent=member?`${owner(Number(member))}’s cabinet`:'The society’s collection';
   $('#collection-count').textContent=`${bottles.length} bottle${bottles.length===1?'':'s'}`;
   $('#bottles').innerHTML=bottles.map(b=>`<article class="bottle-card" tabindex="0" role="button" aria-label="View ${escape([b.name,b.release,owner(b.member_id),b.remaining+'% left'].filter(Boolean).join(', '))}" data-bottle="${b.id}"><div class="bottle-art"><span class="badge">${b.rating==='Favorite'?'☆ ':''}${escape(b.rating||'')}</span>${art(b)}</div>${b.photo?'<div class="cabinet-photo-credit">'+photoCredit(b.photo)+'</div>':''}<div class="card-body"><div class="distillery">${escape(b.distillery||'')}</div><h3>${escape(b.name)}</h3>${starRating(b)}${b.label?'<p class="bottle-meta edition">Label: '+escape(b.label)+(b.expression?' · '+escape(b.expression):'')+'</p>':''}<div class="bottle-meta">${escape([b.proof==null?'':b.proof+' proof',b.year,b.release].filter(Boolean).join(' · '))}</div><div class="card-rule"></div><div class="card-owner"><span><span class="avatar">${escape(initials(owner(b.member_id)))}</span>${escape(owner(b.member_id))}</span><span>${b.price==null?'—':money(b.price)}</span></div><div class="remaining-line"><span>Remaining</span><span>${b.remaining}%</span></div>${meter(b.remaining)}</div></article>`).join('');
@@ -1154,3 +1156,107 @@ document.addEventListener('error',e=>{
  const img=e.target;if(!img.matches?.('[data-bottle-photo]'))return;
  const fallback=document.createElement('div');fallback.innerHTML=art({id:Number(img.dataset.bottlePhoto)});img.replaceWith(fallback.firstElementChild);
 },true);
+
+// Cabinet insights use the full selected cabinet, independent of search and sort.
+function paidSummary(bottles){
+  let count=0,cents=0;
+  for(const b of bottles)if(Number.isFinite(b.price)){
+    count++;
+    cents+=Math.round(b.price*100);
+  }
+  return {count,total:cents/100};
+}
+
+function cabinetReport(bottles,member){
+  const rows=bottles.filter(b=>!member||String(b.member_id)===String(member));
+  const groups=new Map(),proofs=[],favorites=[],low=[],empty=[];
+  for(const bottle of rows){
+    if(bottle.rating==='Favorite')favorites.push(bottle);
+    if(bottle.remaining===0)empty.push(bottle);
+    else if(bottle.remaining>0&&bottle.remaining<=25)low.push(bottle);
+    if(Number.isFinite(bottle.proof)&&bottle.proof>0)proofs.push(bottle.proof);
+    const label=(bottle.distillery||'').trim().replace(/\s+/g,' ');
+    if(!label)continue;
+    const key=normalized(label);
+    if(!groups.has(key))groups.set(key,{label,bottles:[]});
+    groups.get(key).bottles.push(bottle);
+  }
+  const distilleries=[...groups.values()].sort((a,b)=>b.bottles.length-a.bottles.length||a.label.localeCompare(b.label));
+  const proof=proofs.length?Number((proofs.reduce((sum,n)=>sum+n,0)/proofs.length).toFixed(1)):null;
+  low.sort((a,b)=>a.remaining-b.remaining);
+  favorites.sort((a,b)=>(b.stars??0)-(a.stars??0));
+  return {count:rows.length,paid:paidSummary(rows),proof,proofCount:proofs.length,low,empty,favorites,distilleries};
+}
+
+function cabinetCard(report,preview,allMembers){
+  const {count,paid,proof,proofCount,low,empty,favorites,distilleries}=report;
+  if(!count)return '<div class="recap"><h3>This cabinet is empty.</h3><p>Add a bottle to start tracking your collection.</p></div>';
+  function list(rows){
+    return rows.map(b=>{
+      const meta=[b.release,b.year,allMembers&&!preview?owner(b.member_id):'',b.stars?b.stars+' ★':''].filter(Boolean);
+      const text='<span>'+escape(b.name)+(meta.length?'<small>'+escape(meta.join(' · '))+'</small>':'')+'</span><b>'+b.remaining+'% left</b>';
+      return preview?'<div class="stock-row">'+text+'</div>':'<button type="button" class="stock-row" data-stock="'+b.id+'">'+text+'</button>';
+    }).join('');
+  }
+  function drawer(title,rows){
+    return '<details class="stock-group"><summary>'+escape(title)+' <b>'+rows.length+'</b></summary>'+list(rows)+'</details>';
+  }
+  const breakdown=distilleries.map(group=>drawer(group.label,group.bottles));
+  const priced=paid.count+' of '+count+' priced';
+  return `<div class="recap stock-card">
+    <div class="recap-top"><div><span class="eyebrow">${preview?'Sample cabinet':'Recorded purchases'}</span>
+    <h3>${paid.count?money(paid.total):'No prices yet'}</h3><p>${priced}${paid.count?' · '+money(paid.total/paid.count)+' average':''}</p></div>
+    <svg class="stock-art" viewBox="0 0 100 96" fill="none" stroke="#ffcf89" stroke-width="1.6" aria-hidden="true">
+      <path d="M2 86h96M9 91h82" stroke-linecap="round"/>
+      <path d="M12 25h9v17q0 4 7 8v32H6V50q6-4 6-8ZM44 6h12v21q0 4 10 11v44H34V38q10-7 10-11ZM78 20h9v17q0 4 7 9v36H72V46q6-5 6-9Z"/>
+      <g class="stock-fill" fill="#ed9b48" stroke="none"><path d="M9 65h16v14H9zM37 43h26v36H37zM75 53h16v26H75z"/></g>
+      <path d="M11 30h11M43 12h14M77 25h11" stroke-width="3"/><circle cx="50" cy="55" r="8" fill="#54263a"/></svg></div>
+    <dl><div><dt>Bottles</dt><dd>${count} total · ${count-empty.length} with whiskey left</dd></div>
+    <div><dt>Avg. proof</dt><dd>${proof==null?'No proof recorded':proof+' proof · '+proofCount+' of '+count}</dd></div></dl>
+    <small>Totals include empty bottles and exclude missing prices.</small>
+  </div>
+  <section><h3>On the shelf</h3>
+  ${low.length?drawer('Running low · 1–25%',low):'<p>No bottles at 1–25%.</p>'}
+  ${empty.length?drawer('Empty',empty):''}
+  ${favorites.length?drawer('Favorites',favorites):'<p>Mark a bottle as Favorite to see it here.</p>'}
+  </section>
+  <section><h3>Most collected distilleries</h3>
+    ${breakdown.length?breakdown.slice(0,3).join(''):'<p>Add a distillery to a bottle to see it here.</p>'}
+    ${breakdown.length>3?'<details><summary>More distilleries ('+(breakdown.length-3)+')</summary>'+breakdown.slice(3).join('')+'</details>':''}
+  </section>`;
+}
+
+(()=>{
+  const dialog=$('#storage-dialog'),select=$('#storage-member'),sample=$('#storage-sample'),body=$('#storage-body');
+  const examples=[
+    {name:'Orchard Hill Bourbon',distillery:'Orchard Hill',price:52,proof:98,rating:'Favorite',stars:4.5,remaining:20},
+    {name:'Copper Lane Rye',distillery:'Copper Lane',price:44,proof:102,remaining:0},
+    {name:'Orchard Hill Reserve',distillery:'Orchard Hill',price:null,proof:110,remaining:80}
+  ];
+  function show(preview=false){
+    const report=preview?cabinetReport(examples,''):cabinetReport(state.bottles,select.value);
+    sample.hidden=!preview&&report.count>0;
+    sample.textContent=preview?'Sample data · Exit preview':'Preview with sample data';
+    select.hidden=preview;
+    body.innerHTML=cabinetCard(report,preview,!select.value);
+    dialog.scrollTop=0;
+  }
+  $('#cabinet-insights').onclick=()=>{
+    const me=currentUser.member_id;
+    select.innerHTML='<option value="">Entire society</option><option value="'+me+'">My cabinet</option>'+
+      state.members.filter(m=>m.id!==me).map(m=>'<option value="'+m.id+'">'+escape(m.name)+'’s cabinet</option>').join('');
+    select.value=$('#member-filter').value;
+    show();
+    dialog.showModal();
+    dialog.scrollTop=0;
+  };
+  sample.onclick=()=>show(!select.hidden);
+  select.onchange=()=>show();
+  body.onclick=e=>{
+    const row=e.target.closest('[data-stock]');
+    if(!row)return;
+    dialog.close();
+    detail(Number(row.dataset.stock));
+  };
+  dialog.addEventListener('close',()=>{if(!dialog.open)body.replaceChildren();});
+})();

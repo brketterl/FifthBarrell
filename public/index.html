@@ -67,7 +67,11 @@
 <div id="my-shelf"></div></div>
 <div><div class="shelf-title"><h2>Society flights</h2></div><div id="home-events"></div></div></div>
 </section><section id="cabinet-view" hidden><div class="heading-row"><div><div class="eyebrow">EVERY BOTTLE HAS A STORY</div><h1>Cabinet</h1><p class="intro">A collection of good taste, shared among friends.</p></div><button class="primary" id="add-bottle">＋ Add bottle</button></div>
-<div class="stats"><div><small>BOTTLES IN THE CABINET</small><strong id="stat-bottles">0</strong><span>A little something for every occasion</span></div><div><small>COLLECTION VALUE</small><strong id="stat-value">$0</strong><span>Purchase prices · USD</span></div><div><small>THE FAVORITES</small><strong id="stat-favorites">0</strong><span>The ones worth coming back to</span></div><div><small>SOCIETY MEMBERS</small><strong id="stat-members">0</strong><span>Different palates. One society.</span></div></div>
+<button type="button" id="cabinet-insights" aria-haspopup="dialog" aria-controls="storage-dialog">
+<span class="insight-title">Cabinet insights <span aria-hidden="true">→</span></span>
+<span id="insight-scope"></span>
+<span class="insight-stats"><span><b id="stat-bottles">0</b>Bottles</span><span><b id="stat-value">—</b>Paid</span><span><b id="stat-favorites">0</b>Favorites</span></span>
+</button>
 <div class="collection-title"><h2 id="collection-heading">The society’s collection</h2><span id="collection-count"></span></div>
 <div id="shelf-tools">
 <div id="cabinet-layout" role="group" aria-label="Cabinet layout">
@@ -98,6 +102,12 @@
 <div id="wishes"></div>
 </section>
 <footer><span>FIFTH BARREL SOCIETY</span><span>Collected with care. Enjoyed in good company.</span></footer></main>
+<dialog id="storage-dialog" aria-labelledby="storage-title">
+<div class="storage-head"><h2 id="storage-title">Cabinet insights</h2><button class="icon-button close" type="button" aria-label="Close cabinet insights" autofocus>×</button></div>
+<select id="storage-member" aria-label="Cabinet to analyze"></select>
+<button class="secondary" id="storage-sample" type="button" hidden>Preview with sample data</button>
+<div id="storage-body"></div>
+</dialog>
 <dialog id="palate-dialog" aria-labelledby="palate-title">
 <header><h2 id="palate-title">My palate</h2><button type="button" class="icon-button close" aria-label="Close palate profile" autofocus>×</button></header>
 <button type="button" class="secondary" id="palate-example" hidden>Preview with sample data</button>
