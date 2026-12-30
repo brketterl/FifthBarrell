@@ -18,6 +18,7 @@ function harness(){
   const run=code=>vm.runInContext(code,context);
   run(readFileSync(new URL('../public/app.js',import.meta.url),'utf8'));
 
+  run(readFileSync(new URL('../public/palate.js',import.meta.url),'utf8'));
   return {get,run,context};
 }
 test('flight, results and searchable journal handle a large tasting',()=>{
@@ -284,4 +285,79 @@ test('layout switching preserves filters, persists choice and tolerates blocked 
   assert.equal(get('#bottles')['data-layout'],'shelf');
   run("cabinetLayout('bad')");
   assert.equal(get('#layout-shelf')['aria-pressed'],'true');
+});
+
+test('palate isolates the signed-in member, deduplicates flavor stages and supports an inclusive 8 cutoff',()=>{
+  const {run}=harness();
+  run(`
+    state.tastings=[
+      {member_id:1,event_pour_id:3,score:8,proof:101.1,whiskey_name:'Barrel A',notes:'Oak, Sweet',flavors:{nose:{Oak:3,Fruit:2},finish:{Oak:5,Sweetness:4}}},
+      {member_id:1,score:7,proof:90,whiskey_name:'Rye',palate_notes:'vanilla, Oak',flavors:{nose:{Floral:0}}},
+      {member_id:2,score:10,proof:140,whiskey_name:'Private',notes:'Chocolate'}
+    ];
+    state.pours=[{id:3,revealed:1,category:'Straight Bourbon Whiskey'}];
+    const all=palateData(state.tastings,state.pours,1,false);
+    const high=palateData(state.tastings,state.pours,1,true);
+  `);
+  assert.equal(run("all.entries.length"),2);
+  assert.equal(run("all.proofs.join()"),'90,101.1');
+  assert.equal(run("all.flavors.map(t=>t.label+':'+t.samples.length).join()"),'Oak:2,Sweet:1,Vanilla:1');
+  assert.equal(run("all.styles.map(t=>t.label+':'+t.average).join()"),'Bourbon:8,Rye:7');
+  assert.equal(run('high.entries.length'),1);
+  assert.equal(run("high.proofs.join()"),'101.1');
+  const card=run('palateCard(all,false)');
+  assert.match(card,/90–101.1 proof/);
+  assert.doesNotMatch(card,/Private|Chocolate|140 proof/);
+});
+
+test('palate keeps blind pours anonymous and handles missing facts, ties and unsafe names',()=>{
+  const {run}=harness();
+  run(`
+    state.pours=[{id:1,blind_label:'Glass A',revealed:0,category:'Rye'}];
+    state.tastings=[
+      {member_id:1,event_pour_id:1,whiskey_name:'Secret Bourbon',proof:130,score:7},
+      {member_id:1,whiskey_name:'<img src=x>',proof:null,score:7,notes:'I dislike oak'}
+    ];
+  `);
+  const card=run('palateCard(palateData(state.tastings,state.pours,1,false),false)');
+  assert.match(card,/2 pours tied/);
+  assert.match(card,/Glass A/);
+  assert.match(card,/&lt;img src=x&gt;/);
+  assert.match(card,/No proof recorded/);
+  assert.doesNotMatch(card,/Secret|130|<img|class="palate-row"/);
+  assert.match(run('palateCard(palateData(state.tastings,state.pours,1,true),true)'),/No scores of 8/);
+  assert.match(run('palateCard(palateData([],[],1,false),false)'),/Start with a score/);
+  assert.equal(run("palateStyle(null,{whiskey_name:'High Rye Bourbon'})"),'Bourbon');
+  assert.equal(run("palateStyle(null,{whiskey_name:'Rye and Bourbon'})"),'');
+});
+
+test('both profile controls start with all personal scores and reflect edits',()=>{
+  const {run,get}=harness();
+  get('#palate-dialog').showModal=()=>{};
+  run("currentUser={member_id:1};state.tastings=[{member_id:1,score:7,whiskey_name:'First'}]");
+  get('#home-palate').onclick();
+  assert.match(get('#palate-body').innerHTML,/First/);
+  get('#palate-high').onclick();
+  assert.match(get('#palate-body').innerHTML,/No scores of 8/);
+  run('state.tastings[0].score=9');
+  get('#journal-palate').onclick();
+  assert.match(get('#palate-body').innerHTML,/9.0\/10 average/);
+  assert.equal(get('#palate-all')['aria-pressed'],'true');
+});
+
+test('empty palate preview is explicit, temporary and never creates society data',()=>{
+  const {run,get}=harness();
+  get('#palate-dialog').showModal=()=>{};
+  run("currentUser={member_id:1}");
+  get('#home-palate').onclick();
+  assert.equal(get('#palate-example').hidden,false);
+  get('#palate-example').onclick();
+  assert.equal(get('#palate-title').textContent,'Sample palate');
+  assert.match(get('#palate-body').innerHTML,/3 tastings/);
+  get('#palate-high').onclick();
+  assert.match(get('#palate-body').innerHTML,/2 tastings/);
+  assert.equal(run('state.tastings.length'),0);
+  get('#journal-palate').onclick();
+  assert.equal(get('#palate-title').textContent,'My palate');
+  assert.doesNotMatch(get('#palate-body').innerHTML,/Orchard Hill/);
 });

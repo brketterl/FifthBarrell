@@ -206,7 +206,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(!user||String(user.id)!==url.searchParams.get('account'))return send(res,403,{error:'Session changed.'});
           if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
         }
-        return send(res,200,{revision,wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
+        return send(res,200,{revision,wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
       }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
@@ -282,7 +282,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       }
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
-      const files={'/':'index.html','/research.js':'research.js','/app.js':'app.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+      const files={'/':'index.html','/research.js':'research.js','/app.js':'app.js','/palate.js':'palate.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',

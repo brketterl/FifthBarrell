@@ -787,6 +787,8 @@ function renderHome(){
   const action=$('#home-tasting');
   action.textContent=(live&&featured.next?(featured.done?'Continue tasting':'Start tasting'):featured?'View flight':'Explore tastings')+' →';
   action.onclick=()=>featured?openFlight(featured.event.id,live&&!!featured.next):$('#events-nav').click();
+  const personal=state.tastings.filter(t=>t.member_id===currentUser?.member_id);
+  $('#palate-preview').textContent=personal.length?personal.length+(personal.length===1?' tasting':' tastings')+' · '+meanScore(personal)+'/10 average':'See what your scores and notes reveal';
   const cabinet=state.bottles.filter(b=>b.member_id===currentUser?.member_id);
   $('#my-shelf').innerHTML=cabinet.slice(0,3).map(b=>`<button data-shelf="${b.id}">
     <span class="miniature">${art(b)}</span><strong>${escape(b.name)}</strong>

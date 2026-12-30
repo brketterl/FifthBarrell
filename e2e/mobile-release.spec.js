@@ -89,6 +89,20 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await expect(next.locator('.recap h3')).toHaveText('Rye');
     await expect(next.locator('.recap .eyebrow')).toHaveText('Your score');
     await expect(next.locator('#results-panel .group').first()).toHaveAttribute('open','');
+    await next.click('#home-nav');
+    await next.click('#home-palate');
+    await expect(next.locator('#palate-body')).toContainText('1 tasting · 8.0/10 average');
+    await next.click('#palate-high');
+    await next.locator('#palate-body .palate-row summary').first().click();
+    await expect(next.locator('#palate-body .palate-row[open]')).toContainText('Rye');
+    for(const width of [320,375,390,430]){
+      await next.setViewportSize({width,height:width===320?568:844});
+      await expect.poll(()=>next.locator('#palate-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.querySelector('.close').getBoundingClientRect().bottom<=innerHeight)).toBeTruthy();
+    }
+    await next.click('#palate-dialog .close');
+    await next.click('#home-journal');
+    await next.click('#journal-palate');
+    await expect(next.locator('#palate-all')).toHaveAttribute('aria-pressed','true');
     expect(errors).toEqual([]);
     await next.close();
   }finally{
