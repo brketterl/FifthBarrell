@@ -702,3 +702,53 @@ button.society-row b::after{content:" ›";font-size:18px}
 @media(prefers-reduced-motion:no-preference){
  .pour-pick{animation:rise-in .26s ease-out}
 }
+
+/* Installation and device preferences */
+.device-settings{margin:8px 0 18px;padding:14px 0;border-block:1px solid var(--line)}
+.device-settings h3{font:21px Georgia,serif;margin:0 0 10px}
+#theme-options{display:flex;gap:4px;padding:4px;background:#eee2d5;border-radius:24px}
+#theme-options button{flex:1;min-width:0;min-height:44px;color:var(--ink);background:transparent;border:0;border-radius:22px;padding:4px;font-size:14px;font-weight:600}
+#theme-options [aria-pressed=true]{color:var(--cream);background:var(--wine)}
+#install-help summary{cursor:pointer;color:var(--wine);padding:12px 0;min-height:44px;font-weight:600}
+#install-help p{margin:8px 0}
+#install-app{width:100%}
+.connection-notice{font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--gold);padding:9px 12px;border-radius:12px;margin:6px 0}
+#tasting-form .connection-notice{padding:4px 8px;margin:0 0 5px;font-size:13px}
+html{background:var(--paper);color-scheme:light}
+html[data-theme=dark]{
+ color-scheme:dark;
+ --paper:#19141b;--panel:#281f28;--night:#211821;--ink:#fff3df;--muted:#d1bcc0;--line:#503c48;
+ --gold:#efb674;--green:#f4cda0;--wine:#ffca88;--bronze:#ffd196;
+ --raised:#382935;--edge-dark:#775b69;--on-amber:#321a22
+}
+html[data-theme=dark] :focus-visible{outline-color:#ffc476}
+html[data-theme=dark] dialog{color:var(--ink)}
+html[data-theme=dark] .phone-monogram img{filter:invert(1) sepia(.3)}
+html[data-theme=dark] :is(.phone-brand small,.shortcuts svg,#my-shelf small,.flight-link small,.flight-link span:last-child,#sign-out,.icon-button,#research-results a,#research-results small,#open-scan small,summary::marker){color:var(--wine)}
+html[data-theme=dark] :is(#my-profile,.avatar,.collection-title>span,.switcher,#cabinet-layout,#palate-switch,#theme-options,#destination,.secondary,.comparison thead,.event-banner,.notes,.catalog-reference,.photo-preview,#open-scan,#duplicate-info,.ask-line button,.saved-match,#scan-panel .ai-label-field,#research-results label:has(:checked)){
+ background:var(--raised);border-color:var(--line);color:var(--ink)
+}
+html[data-theme=dark] :is(.lookup-result,.comparison,.photo-result,.scan-panel,.journey-card){background:var(--panel);color:var(--ink)}
+html[data-theme=dark] :is(.comparison td,.comparison th,.tasting-card,.tasting-stage,.group summary,fieldset,.photo-editor,.enjoyment){border-color:var(--line)}
+html[data-theme=dark] :is(input,textarea,select,.toolbar input,.toolbar select,#quick-note,#scores button,#half-score,#quick-words button){
+ background:#211922;color:var(--ink);border-color:var(--edge-dark);accent-color:var(--bronze)
+}
+html[data-theme=dark] :is(input,textarea)::placeholder{color:#bfaeb7;opacity:1}
+html[data-theme=dark] :is(.primary,#next-taste,#scan-panel #read-label-ai,#find-picks,#lookup-results .ai-suggestion,
+ #shelf-tools button[aria-pressed=true],#theme-options [aria-pressed=true],#palate-switch [aria-pressed=true],#destination [aria-pressed=true],
+ .switcher [aria-pressed=true],#tasting-form button[aria-pressed=true]){
+ background:#f6c283;color:var(--on-amber);border-color:#f6c283;box-shadow:none
+}
+html[data-theme=dark] #tasting-form .dialog-actions:has(#next-taste:not([hidden])) #save-taste{background:var(--raised);color:var(--ink)}
+html[data-theme=dark] #tasting-form #next-taste{background:#f6c283;color:var(--on-amber)}
+html[data-theme=dark] :is(.event-banner p,.group small,.group summary small,.group[open]>summary,.range-labels,.details-grid small,.optional,footer,.empty p,.lookup-result small,#tasting-form small,#tasting-form .help,.notice,.search>span){color:var(--muted)}
+html[data-theme=dark] :is(.danger,.form-error,#discard-draft){color:#ffb6a5;border-color:#985e59}
+html[data-theme=dark] :is(.miniature,.bottle-art,#bottles[data-layout=shelf] .bottle-art){background:radial-gradient(ellipse at 50% 86%,#906039,#50332c 66%,#392731)}
+html[data-theme=dark] .badge{background:#2a1a22eb;color:var(--cream);border-color:#9e7752}
+html[data-theme=dark] #toast{background:#ffdeb6;color:var(--on-amber)}
+html[data-theme=dark] :is(.sidebar,.recap,.lounge,#home-palate,#cabinet-insights){box-shadow:inset 0 0 0 1px #fbc38822}
+html[data-theme=dark] .comparison-scroll{border-color:var(--line)}
+html[data-theme=dark] .rating-star{color:#97858e}
+html[data-theme=dark] .rating-star>span{color:#ffcb75}
+html[data-theme=dark] :is(.palate-row,.society-row) rect:first-child{fill:#614653}
+html[data-theme=dark] .palate-bar{fill:var(--bronze)}

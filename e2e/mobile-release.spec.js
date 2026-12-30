@@ -18,7 +18,18 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     const guest=await post('members',{name:'Jordan'});
     const flight=await post('events',{name:'December',event_date:'2026-12-01',tasting_mode:'open'});
     const pour=await post('events/'+flight.id+'/pours',{whiskey_name:'Rye'});
+    await page.emulateMedia({colorScheme:'dark'});
     await page.goto(base);
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await page.click('#my-profile');
+    await page.click('[data-appearance=light]');
+    await page.locator('#profile-dialog .close').click();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+    await page.click('#my-profile');
+    await page.click('[data-appearance=system]');
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await page.locator('#profile-dialog .close').click();
     await page.click('#home-palate');
     await page.click('#palate-example');
     await page.click('#find-picks');
@@ -107,7 +118,11 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await page.locator('#bottle-form .close').first().click();
     await page.click('#events-nav');
     await page.click('#resume-flight');
+    await context.setOffline(true);
+    await expect(page.locator('#tasting-form .connection-notice')).toBeVisible();
     await page.fill('#quick-note','Oak');
+    await context.setOffline(false);
+    await expect(page.locator('#tasting-form .connection-notice')).toBeHidden();
     await page.fill('#taste-score','8');
     const next=await context.newPage();
     await page.close();
@@ -155,6 +170,13 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     expect((await (await context.request.get(base+'/api/state')).json()).wishes).toHaveLength(0);
     await next.click('#save-bottle');
     await expect(next.locator('#wishes')).toContainText('Test Reserve');
+    await next.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await context.setOffline(true);
+    await next.reload();
+    await expect(next.getByRole('link',{name:'Try again'})).toBeVisible();
+    await context.setOffline(false);
+    await next.getByRole('link',{name:'Try again'}).click();
+    await expect(next.locator('#home-view')).toBeVisible();
     expect(errors).toEqual([]);
     await next.close();
   }finally{

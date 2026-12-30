@@ -750,7 +750,9 @@ const pourLookup=catalogLookup('#pour-lookup','#pour-lookup-results','#pour-cata
   if(b.release)f.elements.release.value=b.release;
   toast('Catalog whiskey selected. Confirm the batch and proof for this pour.');
 });
-initialize().catch(e=>{ $('#empty').hidden=false; $('#empty h2').textContent='The cabinet could not be loaded.'; $('#empty p').textContent='Please refresh to try again. '+e.message; $('#empty-add').hidden=true; });
+$('#retry-start').onclick=()=>location.reload();
+$('#startup-error').addEventListener('cancel',e=>e.preventDefault());
+initialize().catch(()=>$('#startup-error').showModal());
 
 function home(){navigate('home');}
 $('#home-nav').onclick=home;

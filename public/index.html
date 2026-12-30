@@ -1,5 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#251923"><title>Fifth Barrel Society</title><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#251923"><title>Fifth Barrel Society</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fifth Barrel">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script></head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="sprite"><symbol id="rocks" viewBox="0 0 300 310" fill="none">
 <defs>
@@ -43,6 +50,7 @@
 <span id="account-label"></span>
 <button id="my-profile" hidden aria-label="My profile" title="My profile"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4q6 3 0 7m1 3q5 1 5 7"/></svg></button>
 <button id="sign-out" aria-label="Sign out" title="Sign out" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button></header>
+<p class="connection-notice" hidden role="status">Offline · Reconnect to update your collection or save changes.</p>
 <section id="home-view">
 <div class="lounge">
 <svg class="dram" viewBox="0 0 300 310" aria-hidden="true"><use href="#rocks"/></svg>
@@ -122,7 +130,19 @@
 </div>
 <div id="palate-body"></div>
 </dialog>
-<dialog id="profile-dialog"><form id="profile-form"><div class="dialog-header"><div><div class="eyebrow">YOUR SEAT AT THE TABLE</div><h2>My profile</h2></div><button type="button" class="icon-button close" aria-label="Close">×</button></div><p class="help">Keep your details up to date. Your bottles and tasting history stay with you.</p><label>Display name<input name="name" autocomplete="name" maxlength="100" required></label><label>Email<input name="email" type="email" autocomplete="username" required></label><fieldset class="tasting-stage"><legend>Sign-in details</legend><p class="help">To change your email or password, enter your current password. Leave the new password blank to keep it. Changing sign-in details signs out your other devices.</p><label>Current password<input name="current_password" type="password" autocomplete="current-password"></label><label>New password<input name="new_password" type="password" autocomplete="new-password"></label><label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password"></label></fieldset><p class="form-error" id="profile-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary close">Cancel</button><button class="primary" type="submit">Save profile</button></div></form></dialog><dialog id="auth-dialog"><form id="auth-form"><div class="auth-art"><span class="society-lockup"><img src="/logo.svg" alt="The Fifth Barrel" width="500" height="390"><small>Society</small></span><svg class="dram" viewBox="0 0 300 310" aria-hidden="true"><use href="#rocks"/></svg></div><h2 id="auth-title">Welcome back.</h2><p class="help" id="auth-copy"></p><label id="auth-name">Your name<input name="name" maxlength="100" autocomplete="name"></label><label id="auth-profile">Existing member profile<select name="member_id"></select></label><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="auth-error" role="alert"></p><button class="primary" type="submit">Sign in</button></form></dialog><dialog id="invite-dialog"><div class="dialog-header"><h2>A seat at the table.</h2><button class="icon-button close" aria-label="Close">×</button></div><p>Share this private, single-use link with the member so they can create their sign-in.</p><label>Invitation link<input id="invite-link" readonly></label></dialog><dialog id="bottle-dialog" aria-labelledby="bottle-title"><form id="bottle-form">
+<dialog id="startup-error" aria-labelledby="startup-title"><h2 id="startup-title">Couldn’t open Fifth Barrel</h2><p>Check your connection and try again. Reopen your pour to recover a saved draft on this device.</p><button type="button" class="primary" id="retry-start">Try again</button></dialog>
+<dialog id="profile-dialog"><form id="profile-form"><div class="dialog-header"><div><div class="eyebrow">YOUR SEAT AT THE TABLE</div><h2>My profile</h2></div><button type="button" class="icon-button close" aria-label="Close">×</button></div><section class="device-settings" aria-label="Device settings">
+<h3>Appearance</h3>
+<div id="theme-options" role="group" aria-label="Appearance">
+<button type="button" data-appearance="system">System</button><button type="button" data-appearance="light">Light</button><button type="button" data-appearance="dark">Dark</button>
+</div>
+<p class="help">Applies immediately on this device.</p>
+<button type="button" class="secondary" id="install-app" hidden>Install Fifth Barrel</button>
+<details id="install-help"><summary>Add to Home Screen</summary>
+<p><b>iPhone or iPad</b> · Open Fifth Barrel in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if shown and tap Add.</p>
+<p><b>Android</b> · In Chrome, open the menu and choose Add to Home screen or Install app.</p>
+<p class="help">You may need to sign in again. Connect to the internet to open flights and save notes.</p></details>
+<p id="installed-app" class="help" hidden>Running as an app on this device.</p></section><label>Display name<input name="name" autocomplete="name" maxlength="100" required></label><label>Email<input name="email" type="email" autocomplete="username" required></label><fieldset class="tasting-stage"><legend>Sign-in details</legend><p class="help">To change your email or password, enter your current password. Leave the new password blank to keep it. Changing sign-in details signs out your other devices.</p><label>Current password<input name="current_password" type="password" autocomplete="current-password"></label><label>New password<input name="new_password" type="password" autocomplete="new-password"></label><label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password"></label></fieldset><p class="form-error" id="profile-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary close">Cancel</button><button class="primary" type="submit">Save profile</button></div></form></dialog><dialog id="auth-dialog"><form id="auth-form"><div class="auth-art"><span class="society-lockup"><img src="/logo.svg" alt="The Fifth Barrel" width="500" height="390"><small>Society</small></span><svg class="dram" viewBox="0 0 300 310" aria-hidden="true"><use href="#rocks"/></svg></div><h2 id="auth-title">Welcome back.</h2><p class="help" id="auth-copy"></p><label id="auth-name">Your name<input name="name" maxlength="100" autocomplete="name"></label><label id="auth-profile">Existing member profile<select name="member_id"></select></label><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><p class="form-error" id="auth-error" role="alert"></p><button class="primary" type="submit">Sign in</button></form></dialog><dialog id="invite-dialog"><div class="dialog-header"><h2>A seat at the table.</h2><button class="icon-button close" aria-label="Close">×</button></div><p>Share this private, single-use link with the member so they can create their sign-in.</p><label>Invitation link<input id="invite-link" readonly></label></dialog><dialog id="bottle-dialog" aria-labelledby="bottle-title"><form id="bottle-form">
 <div class="dialog-header"><h2 id="bottle-title">Add a bottle</h2><button type="button" class="icon-button close" autofocus aria-label="Close">×</button></div>
 <div class="bottle-scroll">
 <div id="destination" role="group" aria-label="Save to"><button type="button" id="dest-cabinet" aria-pressed="true">Cabinet</button><button type="button" id="dest-wishlist" aria-pressed="false">Wishlist</button></div>
@@ -183,6 +203,7 @@
   </div>
   <div class="taste-footer">
     <p class="form-error" id="tasting-error" role="alert"></p>
+    <p class="connection-notice" hidden role="status">Offline · Keep writing here and save when reconnected.</p>
     <p id="taste-status" role="status"></p>
     <div class="dialog-actions">
       <button class="primary" id="save-taste" type="submit">Save tasting</button>
