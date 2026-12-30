@@ -484,3 +484,27 @@ test('society preview is isolated and links only open real content',()=>{
   assert.equal(run('state.chosen'),9);
   assert.equal(run('state.panel'),'results');
 });
+
+test('recommendations are opt-in, escape AI text, and pass only a reviewed pick into the wishlist form',async()=>{
+  const {run,get}=harness();
+  const dialog=get('#palate-dialog'),button=get('#find-picks');
+  get('#palate-body').querySelector=()=>button;
+  dialog.showModal=()=>{dialog.open=true;};
+  dialog.close=()=>{dialog.open=false;};
+  run(`
+    currentUser={member_id:1};state.tastings=[{member_id:1,score:8,whiskey_name:'First'}];
+    let calls=0,review;
+    api=async()=>{calls++;return {mode:'ai',count:1,picks:[{name:'Bottle',source:'Local',reason:'<img src=x>'}]}};
+    openWish=b=>review=b;
+  `);
+  get('#home-palate').onclick();
+  assert.equal(run('calls'),0);
+  await button.onclick();
+  assert.equal(run('calls'),1);
+  assert.match(get('#palate-picks').innerHTML,/&lt;img src=x&gt;/);
+  assert.equal(run('review'),undefined);
+  get('#palate-picks').onclick({target:{closest:()=>({dataset:{pick:'0'}})}});
+  assert.equal(dialog.open,false);
+  assert.equal(run('review.name'),'Bottle');
+  assert.equal(run('calls'),1);
+});

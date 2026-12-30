@@ -19,6 +19,12 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     const flight=await post('events',{name:'December',event_date:'2026-12-01',tasting_mode:'open'});
     const pour=await post('events/'+flight.id+'/pours',{whiskey_name:'Rye'});
     await page.goto(base);
+    await page.click('#home-palate');
+    await page.click('#palate-example');
+    await page.click('#find-picks');
+    await expect(page.locator('#palate-picks article')).toHaveCount(2);
+    await expect(page.locator('[data-pick]')).toHaveCount(0);
+    await page.click('#palate-dialog .close');
     await page.click('#home-insights');
     await page.click('#society-preview');
     await expect(page.locator('#society-title')).toHaveText('Sample insights');
@@ -138,6 +144,17 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await next.click('#home-journal');
     await next.click('#journal-palate');
     await expect(next.locator('#palate-all')).toHaveAttribute('aria-pressed','true');
+    await next.route('**/api/recommendations',route=>route.fulfill({json:{mode:'ai',count:1,picks:[
+      {name:'Test Reserve',proof:104,release:'B',source:'Test catalog',reason:'An oak-forward possibility.'}
+    ]}}));
+    await next.click('#find-picks');
+    await next.click('[data-pick="0"]');
+    await expect(next.locator('#lookup')).toHaveValue('Test Reserve');
+    await expect(next.locator('#bottle-abv')).toHaveValue('52');
+    await expect(next.locator('#save-bottle')).toHaveText('Save wish');
+    expect((await (await context.request.get(base+'/api/state')).json()).wishes).toHaveLength(0);
+    await next.click('#save-bottle');
+    await expect(next.locator('#wishes')).toContainText('Test Reserve');
     expect(errors).toEqual([]);
     await next.close();
   }finally{

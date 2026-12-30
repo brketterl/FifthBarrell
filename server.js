@@ -11,6 +11,7 @@ import { setupTastings, tastingStages } from './tasting.js';
 import { setupEvents } from './events.js';
 import {searchLabel} from './label-search.js';
 import {setupPhotos,readPhotoBytes} from './photos.js';
+import {setupRecommendations} from './recommendations.js';
 import {setupResearch} from './research.js';
 import {setupLabelAI} from './label-ai.js';
 import {loadOpenAIConfig} from './openai-config.js';
@@ -44,6 +45,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
   const tastings=setupTastings(db);
   const events=setupEvents(db);
   const research=setupResearch(db,openaiLabel);
+  const recommend=setupRecommendations(db,catalog,openaiLabel);
   const photos=setupPhotos(db,photoFetch);
   const bottleColumns=new Set(db.prepare('PRAGMA table_info(bottles)').all().map(c=>c.name));
   for(const [name,type] of [['research_id','TEXT'],['stars','REAL CHECK(stars BETWEEN 0.5 AND 5 AND stars*2=CAST(stars*2 AS INTEGER))'],['catalog_id','TEXT'],['age_years','REAL'],['size_ml','REAL'],['release','TEXT'],['label','TEXT'],['expression','TEXT'],['photo_id','TEXT REFERENCES photos(id) ON DELETE SET NULL']])if(!bottleColumns.has(name))db.exec(`ALTER TABLE bottles ADD COLUMN ${name} ${type}`);
@@ -134,6 +136,10 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
             if(['POST','PUT'].includes(req.method)){const input=await body(req);if(!admin&&Number(input.member_id)!==user.member_id)return send(res,403,{error:'Choose your own member profile.'});req.savedBody=input;}
           }
         }
+      }
+      if(url.pathname==='/api/recommendations'&&req.method==='POST'){
+        if(!user)return send(res,401,{error:'Please sign in.'});
+        return send(res,200,await recommend(user.member_id));
       }
       if(url.pathname.startsWith('/api/research')){
         if(!user)return send(res,401,{error:'Please sign in.'});

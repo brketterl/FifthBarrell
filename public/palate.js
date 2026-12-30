@@ -73,7 +73,7 @@ function palateRows(items,total,style=false){
 function palateSamples(entries){
   return '<ul>'+entries.map(t=>'<li><span>'+escape(t.name)+'<small>'+escape(t.date)+'</small></span><b>'+t.score+'/10</b></li>').join('')+'</ul>';
 }
-function palateCard({entries,proofs,flavors,styles},highOnly){
+function palateCard({entries,proofs,flavors,styles},highOnly,sample=false){
   const n=entries.length;
   if(!n)return highOnly?'<p>No scores of 8 or higher yet. Choose All scores to see your history.</p>':
     '<div class="recap"><span class="eyebrow">Your first pour</span><h3>Start with a score.</h3><p>Rate a pour in Tastings. Add a quick note like Oak or Vanilla to see it here.</p></div>';
@@ -91,6 +91,11 @@ function palateCard({entries,proofs,flavors,styles},highOnly){
     <strong>${top[0].score}</strong><small>of 10</small></div></div>
     ${top.length>1?'<details><summary>See tied pours</summary>'+palateSamples(top)+'</details>':''}
     <dl><div><dt>Strength</dt><dd>${strength}${proofs.length&&proofs.length<n?' · '+proofs.length+' of '+n:''}</dd></div></dl>
+  </div>
+  <div class="pick-panel">
+    <button type="button" class="primary" id="find-picks" aria-describedby="pick-status">${sample?'Preview sample picks':'✦ Find my next bottle'}</button>
+    <p role="status" id="pick-status">${sample?'See an example without sending data.':'Uses up to 24 recent tastings across all scores. Sends scores, proof, style, recognized flavor terms and matched catalog names to OpenAI. Charges may apply.'}</p>
+    <div id="palate-picks"></div>
   </div>
   <section><h3>What you noticed</h3>
     ${flavors.length?'<p>Tap a note to see which pours had it.</p>'+palateRows(flavors.slice(0,4),n)+
@@ -117,7 +122,50 @@ function palateCard({entries,proofs,flavors,styles},highOnly){
     {member_id:0,whiskey_name:'Copper Lane Rye',score:8,proof:108,notes:'Oak, Spice'},
     {member_id:0,whiskey_name:'Amber Grove Bourbon',score:7,proof:90,notes:'Caramel, Vanilla'}
   ];
+  let requestVersion=0;
+  function addPicks(){
+    const trigger=body.querySelector?.('#find-picks');
+    if(!trigger)return;
+    const status=$('#pick-status'),results=$('#palate-picks');
+    trigger.onclick=async()=>{
+      if(trigger.disabled)return;
+      const version=++requestVersion;
+      trigger.disabled=true;
+      status.textContent='Comparing bottles with your scores…';
+      try{
+        const data=preview?{mode:'sample',picks:[
+          {name:'Riverside Double Oak',proof:102,reason:'Your sample scores lean toward oak and caramel. This is a similar proof to your highest score.'},
+          {name:'North Bank Rye',proof:106,reason:'A spicier direction to explore after your 8/10 rye.'}
+        ]}:await api('recommendations','POST',{});
+        if(version!==requestVersion||!dialog.open)return;
+        const sample=data.mode==='sample';
+        status.textContent=!data.picks.length?'No new matches in the current catalog.':
+          sample?'Sample picks only. No AI request was made.':
+          data.mode==='ai'?'AI suggestions from '+data.count+(data.count===1?' tasting. An early guess.':' tastings. Check the label before buying.'):
+          'AI unavailable. These alternatives come from the catalog.';
+        results.innerHTML=data.picks.map((pick,i)=>`<article class="pour-pick">
+          <h4>${escape(pick.name)}</h4>
+          <small>${escape([pick.release,pick.proof!=null?pick.proof+' proof':'',pick.distillery].filter(Boolean).join(' · '))}</small>
+          <p>${escape(pick.reason)}</p>
+          ${sample?'':'<small>'+safeSourceLink(pick.url,pick.source)+(pick.license?' · '+safeSourceLink(pick.license,'CC BY 4.0'):'')+'</small><button type="button" class="secondary" data-pick="'+i+'">♡ Review for wishlist</button>'}
+        </article>`).join('');
+        if(!sample)results.onclick=e=>{
+          const index=e.target.closest('[data-pick]')?.dataset.pick;
+          if(index==null||!data.picks[index])return;
+          dialog.close();
+          openWish(data.picks[index]);
+        };
+        trigger.hidden=true;
+        status.scrollIntoView({block:'start'});
+      }catch(error){
+        if(version!==requestVersion)return;
+        status.textContent=error.message||'Could not load picks. Try again.';
+        trigger.disabled=false;
+      }
+    };
+  }
   function show(highOnly){
+    requestVersion++;
     const data=preview?palateData(samples,[],0,highOnly):palateData(state.tastings,state.pours,currentUser.member_id,highOnly);
     example.hidden=!preview&&(highOnly||data.entries.length>0);
     example.textContent=preview?'Sample data · Exit preview':'Preview with sample data';
@@ -125,7 +173,8 @@ function palateCard({entries,proofs,flavors,styles},highOnly){
     all.setAttribute('aria-pressed',String(!highOnly));
     high.setAttribute('aria-pressed',String(highOnly));
     $('#palate-switch').hidden=!highOnly&&!data.entries.length;
-    body.innerHTML=palateCard(data,highOnly);
+    body.innerHTML=palateCard(data,highOnly,preview);
+    addPicks();
     dialog.scrollTop=0;
   }
   example.onclick=()=>{preview=!preview;show(false);};
@@ -138,5 +187,5 @@ function palateCard({entries,proofs,flavors,styles},highOnly){
     dialog.showModal();
     dialog.scrollTop=0;
   };
-  dialog.addEventListener('close',()=>{if(!dialog.open)body.replaceChildren();});
+  dialog.addEventListener('close',()=>{if(!dialog.open){requestVersion++;body.replaceChildren();}});
 })();
