@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Readable} from 'node:stream';
+import {createApp} from '../server.js';
+
+test('society can share picks while ownership stays with the signed-in member',async t=>{
+  const app=createApp(':memory:');
+  t.after(()=>app.close());
+  async function call(path,cookie='',data,method=data?'POST':'GET'){
+    const req=Object.assign(Readable.from(data?[JSON.stringify(data)]:[]),{
+      url:'/api/'+path,method,headers:{cookie,host:'localhost'},socket:{}
+    });
+    const result={};
+    await app.handler(req,{
+      setHeader(k,v){if(k.toLowerCase()==='set-cookie')result.cookie=v.split(';')[0];},
+      writeHead(code){result.status=code;},
+      end(value){result.data=JSON.parse(value);}
+    });
+    return result;
+  }
+  const host=(await call('auth/setup','',{name:'Alex',email:'alex@example.com',password:'test password'})).cookie;
+  const member=(await call('members',host,{name:'Chris'})).data;
+  const invite=(await call('auth/invite',host,{member_id:member.id})).data;
+  const guest=(await call('auth/join','',{email:'chris@example.com',password:'test password',token:invite.url.split('=')[1]})).cookie;
+  assert.equal((await call('wishes','',{name:'Test'})).status,401);
+  const pick={name:'Sample',release:'A',target:'50.25',note:'Look downtown',member_id:member.id};
+  const first=await call('wishes',host,pick);
+  assert.equal(first.status,201);
+  const item='wishes/'+first.data.id;
+  assert.equal((await call('wishes',host,{...pick,name:' sample '})).status,409);
+  assert.equal((await call('wishes',guest,pick)).status,201);
+  const state=(await call('state',guest)).data;
+  assert.equal(state.wishes.length,2);
+  assert.notEqual(state.wishes[1].member_id,member.id);
+  assert.equal(state.wishes[1].target,50.25);
+  assert.equal(state.bottles.length,0);
+  assert.equal((await call(item,guest,pick,'PUT')).status,403);
+  assert.equal((await call(item,guest,null,'DELETE')).status,403);
+  assert.equal((await call(item,host,{...pick,release:'B'},'PUT')).status,200);
+  assert.equal((await call(item,host,null,'DELETE')).status,200);
+  assert.equal((await call('state',guest)).data.wishes.length,1);
+  for(const invalid of [{name:' '},{name:'X',target:-1},{name:'X',target:1.234}])
+    assert.equal((await call('wishes',guest,invalid)).status,400);
+});

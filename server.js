@@ -29,6 +29,12 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
     CREATE TABLE IF NOT EXISTS bottles (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
     name TEXT NOT NULL, distillery TEXT NOT NULL DEFAULT '', proof REAL, year INTEGER, rating TEXT NOT NULL,
     remaining REAL NOT NULL, price REAL, bourbon_notes TEXT NOT NULL DEFAULT '', member_notes TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP);`);
+  db.exec(`CREATE TABLE IF NOT EXISTS wishes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    name TEXT NOT NULL COLLATE NOCASE, release TEXT NOT NULL COLLATE NOCASE,
+    target REAL, note TEXT NOT NULL, UNIQUE(member_id,name,release)
+  )`);
   const tastings=setupTastings(db);
   const events=setupEvents(db);
   const photos=setupPhotos(db,photoFetch);
@@ -127,7 +133,40 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       const photoMatch=url.pathname.match(/^\/api\/photos\/([a-f0-9-]{36})$/);
       if(photoMatch&&['GET','HEAD'].includes(req.method)){const photo=photos.get(photoMatch[1]);if(!photo)return send(res,404,{error:'Photo not found.'});res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=86400','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:photo.data);}
       if(url.pathname==='/api/catalog/label' &&req.method==='POST')return send(res,200,{results:searchLabel((await body(req)).text)});
-      if (url.pathname==='/api/state' && req.method==='GET') return send(res,200,{members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
+      const wish=url.pathname.match(/^\/api\/wishes(?:\/(\d+))?$/);
+      if(wish){
+        if(!user)return send(res,401,{error:'Sign in to manage your wishlist.'});
+        const id=Number(wish[1]),member=user.member_id;
+        if(wish[1]&&!db.prepare('SELECT id FROM wishes WHERE id=? AND member_id=?').get(id,member))
+          return send(res,403,{error:'You can only change your own picks.'});
+        if(id&&req.method==='DELETE'){
+          db.prepare('DELETE FROM wishes WHERE id=? AND member_id=?').run(id,member);
+          return send(res,200,{ok:true});
+        }
+        if((!wish[1]&&req.method==='POST')||(id&&req.method==='PUT')){
+          const input=await body(req);
+          const field=(key,max=250)=>{
+            const value=input[key]??'';
+            if(typeof value!=='string'||value.length>max)throw Error('Invalid wishlist '+key+'.');
+            return value.trim();
+          };
+          const name=field('name'),release=field('release'),note=field('note',500);
+          if(!name)throw Error('Enter a bottle name.');
+          const raw=input.target;
+          const target=raw==null||raw===''?null:Number(raw);
+          if(target!==null&&(!['string','number'].includes(typeof raw)||!/^\d+(\.\d{1,2})?$/.test(String(raw))||target>10000000))
+            throw Error('Enter a valid target price.');
+          if(db.prepare('SELECT id FROM wishes WHERE member_id=? AND name=? AND release=? AND id<>?').get(member,name,release,id||0))
+            return send(res,409,{error:'Already on your wishlist. Specify a different release or edit your pick.'});
+          if(id){
+            const result=db.prepare('UPDATE wishes SET name=?,release=?,target=?,note=? WHERE id=? AND member_id=?').run(name,release,target,note,id,member);
+            return result.changes?send(res,200,{id}):send(res,404,{error:'Pick no longer exists.'});
+          }
+          const saved=db.prepare('INSERT INTO wishes(member_id,name,release,target,note) VALUES(?,?,?,?,?)').run(member,name,release,target,note);
+          return send(res,201,{id:Number(saved.lastInsertRowid)});
+        }
+      }
+      if (url.pathname==='/api/state' && req.method==='GET') return send(res,200,{wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all(),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
       const eventPours=url.pathname.match(/^\/api\/events\/(\d+)\/pours$/);

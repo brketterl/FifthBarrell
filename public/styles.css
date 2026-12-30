@@ -25,3 +25,54 @@
 .ai-label-notes{grid-column:1/-1}.ai-label-notes textarea{width:100%;resize:vertical}
 
 .enjoyment{border:1px solid var(--line);border-radius:5px;padding:16px;min-width:0}.enjoyment legend{font-weight:bold}.star-options{display:flex;flex-wrap:wrap;align-items:center;gap:16px}.star-picker{position:relative;display:flex;width:220px;height:48px;flex:none}.star-visual{position:absolute;inset:0;display:flex;pointer-events:none;align-items:center}.rating-star{position:relative;display:inline-block;color:#a8aaa7;line-height:1;font-size:40px;width:44px;text-align:center}.rating-star>span{position:absolute;inset:0;overflow:hidden;color:#e6a900;width:0}.rating-star.full>span{width:100%}.rating-star.half>span{width:50%}.star-hit{display:block;position:relative;width:22px;height:48px;cursor:pointer}.star-hit input{position:absolute;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.star-hit:has(input:focus-visible){outline:2px solid var(--green);outline-offset:2px;border-radius:3px}.unrated-choice{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}.unrated-choice input{width:auto;margin:0;accent-color:var(--green)}.star-display{display:inline-flex;vertical-align:middle}.star-display .rating-star{font-size:20px;width:20px}.bottle-rating{font-size:13px;line-height:1.6}.toolbar{flex-wrap:wrap}.toolbar select{max-width:100%}
+
+/* Tasting views and society picks */
+.switcher,#scores{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:18px 0}
+.switcher{background:#e7e5da;padding:5px;border-radius:9px}
+.switcher button,#scores button{border:1px solid transparent;background:transparent;color:var(--green);border-radius:6px;min-height:44px;font-weight:bold}
+#scores{grid-template-columns:repeat(10,1fr);margin:10px 0 18px}
+#scores button{background:white;border-color:#c8cbbf}
+.switcher [aria-pressed=true],#scores [aria-pressed=true]{background:var(--green);color:white;box-shadow:inset 0 -3px #be985d}
+#flight-tools select,#journal-search,#wish-search{flex:1;min-width:0;max-width:none}
+#events-view .toolbar :is(input,select),#wishlist-view .toolbar :is(input,select){font-size:14px;min-height:44px}
+#events-view .heading-row{margin-bottom:12px}
+#events-view .collection-title,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.group,.flight-card,.tasting-whiskey,.event-banner{overflow-wrap:anywhere;min-width:0}
+.group{border:1px solid var(--line);border-radius:9px;background:white;padding:0 20px;margin:12px 0}
+.group h3{font:23px Georgia;margin:18px 0}
+.group small,.group summary small{color:#536358;font:14px/1.6 Arial,sans-serif}
+.group summary,.pour-row,#guided,#context,.tasting-card{border-top:1px solid var(--line)}
+.group summary,#guided summary,#context summary{cursor:pointer;padding:16px 0;font:bold 15px/1.5 Arial,sans-serif;color:var(--green)}
+.group summary{border:0}
+.group>summary{font:22px/1.35 Georgia}
+.group summary small{display:block;margin:4px 0 0 21px}
+summary::marker{color:#896432}
+.pour-row{padding-left:14px}
+.tasting-card{padding:16px 0;line-height:1.6}
+.tasting-card p{white-space:pre-wrap}
+.tasting-card .member-actions{margin-top:12px}
+.group[open]{padding-bottom:12px}
+.group[open]>summary{color:#825b27}
+#tasting-form>label,#wish-form>label,#context>label{display:block;margin:15px 0}
+#tasting-form .dialog-actions{position:sticky;bottom:-1px;background:var(--paper);padding:10px 0;margin-top:6px}
+#tasting-dialog{padding-bottom:10px}
+#guided .tasting-stage{min-width:0;margin:14px 0}
+#guided .tasting-stage summary{font-size:14px;color:var(--green)}
+@media(max-width:700px){
+ .sidebar{padding:8px 5px;gap:1px}
+ .sidebar .nav{padding:4px 1px;min-height:46px;text-align:center;font-size:12px}
+ .sidebar .nav.active{box-shadow:inset 0 -3px #b79861}
+ #scores{grid-template-columns:repeat(5,1fr)}
+ #journal-search,#wish-search{flex-basis:100%}
+ .group{padding:0 14px}
+ .pour-row{padding-left:4px}
+ #tasting-dialog input,#tasting-dialog textarea,#wish-dialog input,#wish-dialog textarea{font-size:16px}
+ #tasting-dialog .dialog-header{margin:0}
+ #tasting-dialog .tasting-whiskey{margin:10px 0}
+}
+
+.flight-score{display:flex;gap:12px;align-items:center;margin:16px 0}
+.flight-card .help:has(>br:only-child){margin:0}
+.flight-card .member-actions .primary{flex:1 1 100%}
+#events-view .help,.flight-score span{font-size:14px}
+#tasting-form textarea,#wish-form textarea{resize:vertical}
