@@ -5,13 +5,14 @@ import vm from 'node:vm';
 
 // Run the real rendering functions with lightweight output containers. Browser
 // coverage separately exercises native details, focus and form controls.
-function harness(){
+function harness(hostname='localhost'){
   const nodes=new Map();
   const get=id=>{
-    if(!nodes.has(id))nodes.set(id,{value:'',children:[],addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
+    if(!nodes.has(id))nodes.set(id,{value:'',children:[],remove(){this.removed=true;},addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
     return nodes.get(id);
   };
   const context=vm.createContext({
+    location:{hostname},
     document:{querySelector:get,querySelectorAll:()=>[],addEventListener(){}},
     Event,sessionStorage:new Map(),fetch:()=>new Promise(()=>{}),window:{scrollTo(){}},console
   });
@@ -467,8 +468,24 @@ test('most wanted counts each member once per release and escapes labels',()=>{
   assert.doesNotMatch(html,/<Reserve>|<Alex>/);
 });
 
+test('society preview is absent on production and unknown hosts even with missing scores or picks',()=>{
+  for(const hostname of ['fifth-barrel-production-o606.onrender.com','society.example']){
+    const {run,get}=harness(hostname);
+    get('#society-dialog').showModal=()=>{};
+    get('#home-insights').onclick();
+    assert.equal(get('#society-preview').removed,true);
+    assert.equal(get('#society-preview').onclick,undefined);
+    assert.match(get('#society-body').innerHTML,/0 scored flights/);
+    run("state=sampleSociety();state.wishes=[];state.events[2].name='Actual event'");
+    get('#wish-insights').onclick();
+    assert.match(get('#society-body').innerHTML,/Actual event/);
+    assert.match(get('#society-body').innerHTML,/Add a bottle to the wishlist/);
+    assert.equal(get('#society-title').textContent,'Society insights');
+  }
+});
+
 test('society preview is isolated and links only open real content',()=>{
-  const {run,get}=harness();
+  const {run,get}=harness('fifth-barrel-testing-o606.onrender.com');
   get('#society-dialog').showModal=()=>{};
   get('#society-dialog').close=()=>{};
   get('#home-insights').onclick();

@@ -67,12 +67,15 @@ function sampleSociety(){
 
 (()=>{
   const dialog=$('#society-dialog'),body=$('#society-body'),sample=$('#society-preview');
+  const allowPreview=['localhost','127.0.0.1','[::1]','fifth-barrel-testing-o606.onrender.com'].includes(location.hostname);
   let preview=false,fromWishes=false;
   function draw(){
     const report=societyReport(preview?sampleSociety():state);
     $('#society-title').textContent=preview?'Sample insights':'Society insights';
-    sample.hidden=!preview&&report.ranked.length>0&&report.wanted.length>0;
-    sample.textContent=preview?'Sample data · Exit preview':'Preview with sample data';
+    if(allowPreview){
+      sample.hidden=!preview&&report.ranked.length>0&&report.wanted.length>0;
+      sample.textContent=preview?'Sample data · Exit preview':'Preview with sample data';
+    }
     body.innerHTML=societyCard(report,preview);
     dialog.scrollTop=0;
     if(fromWishes&&report.wanted.length)$('#society-wanted').scrollIntoView({block:'start'});
@@ -83,7 +86,8 @@ function sampleSociety(){
   }
   $('#home-insights').onclick=()=>open(false);
   $('#wish-insights').onclick=()=>open(true);
-  sample.onclick=()=>{preview=!preview;fromWishes=false;draw();};
+  if(allowPreview)sample.onclick=()=>{preview=!preview;fromWishes=false;draw();};
+  else sample.remove();
   body.onclick=e=>{
     if(preview)return;
     const action=e.target.closest('button');
