@@ -43,6 +43,19 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await expect(page.locator('#bottle-abv')).toHaveValue('50.55');
     await page.check('#move-wish');
     await page.click('#save-bottle');
+    for(const layout of ['list','shelf']){
+      await page.click('#layout-'+layout);
+      await expect(page.locator('#layout-'+layout)).toHaveAttribute('aria-pressed','true');
+      for(const width of [320,375,390,430]){
+        await page.setViewportSize({width,height:844});
+        await expect.poll(()=>page.locator('#bottles').evaluate(grid=>{
+          const card=grid.querySelector('.bottle-card');
+          if(!card)return false;
+          return getComputedStyle(grid).gridTemplateColumns.split(' ').length===(grid.dataset.layout==='list'?1:2)
+            &&card.scrollWidth<=card.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1;
+        })).toBeTruthy();
+      }
+    }
     await page.click('#favorites-only');
     await expect(page.locator('#bottles .bottle-card')).toHaveCount(0);
     await page.fill('#search','zzz');
@@ -73,6 +86,8 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await post('tastings',{member_id:guest.id,event_pour_id:pour.id,whiskey_name:'Rye',tasted_on:'2026-12-01',score:6,flavors:{}});
     await next.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await expect(summary).toContainText('7.0 avg');
+    await expect(next.locator('.recap h3')).toHaveText('Rye');
+    await expect(next.locator('.recap .eyebrow')).toHaveText('Your score');
     await expect(next.locator('#results-panel .group').first()).toHaveAttribute('open','');
     expect(errors).toEqual([]);
     await next.close();

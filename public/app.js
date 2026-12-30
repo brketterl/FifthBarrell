@@ -46,7 +46,7 @@ function render() {
   $('#stat-members').textContent=state.members.length;
   $('#collection-heading').textContent=member?`${owner(Number(member))}’s cabinet`:'The society’s collection';
   $('#collection-count').textContent=`${bottles.length} bottle${bottles.length===1?'':'s'}`;
-  $('#bottles').innerHTML=bottles.map(b=>`<article class="bottle-card" tabindex="0" role="button" aria-label="View ${escape(b.name)}" data-bottle="${b.id}"><div class="bottle-art"><span class="badge">${b.rating==='Favorite'?'☆ ':''}${escape(b.rating||'')}</span>${art(b)}</div>${b.photo?'<div class="cabinet-photo-credit">'+photoCredit(b.photo)+'</div>':''}<div class="card-body"><div class="distillery">${escape(b.distillery||'')}</div><h3>${escape(b.name)}</h3>${starRating(b)}${b.label?'<p class="bottle-meta">Label: '+escape(b.label)+(b.expression?' · '+escape(b.expression):'')+'</p>':''}<div class="bottle-meta">${escape([b.proof==null?'':b.proof+' proof',b.year,b.release].filter(Boolean).join(' · '))}</div><div class="card-rule"></div><div class="card-owner"><span><span class="avatar">${escape(initials(owner(b.member_id)))}</span>${escape(owner(b.member_id))}</span><span>${b.price==null?'—':money(b.price)}</span></div><div class="remaining-line"><span>LEFT IN THE BOTTLE</span><span>${b.remaining}%</span></div>${meter(b.remaining)}</div></article>`).join('');
+  $('#bottles').innerHTML=bottles.map(b=>`<article class="bottle-card" tabindex="0" role="button" aria-label="View ${escape([b.name,b.release,owner(b.member_id),b.remaining+'% left'].filter(Boolean).join(', '))}" data-bottle="${b.id}"><div class="bottle-art"><span class="badge">${b.rating==='Favorite'?'☆ ':''}${escape(b.rating||'')}</span>${art(b)}</div>${b.photo?'<div class="cabinet-photo-credit">'+photoCredit(b.photo)+'</div>':''}<div class="card-body"><div class="distillery">${escape(b.distillery||'')}</div><h3>${escape(b.name)}</h3>${starRating(b)}${b.label?'<p class="bottle-meta edition">Label: '+escape(b.label)+(b.expression?' · '+escape(b.expression):'')+'</p>':''}<div class="bottle-meta">${escape([b.proof==null?'':b.proof+' proof',b.year,b.release].filter(Boolean).join(' · '))}</div><div class="card-rule"></div><div class="card-owner"><span><span class="avatar">${escape(initials(owner(b.member_id)))}</span>${escape(owner(b.member_id))}</span><span>${b.price==null?'—':money(b.price)}</span></div><div class="remaining-line"><span>Remaining</span><span>${b.remaining}%</span></div>${meter(b.remaining)}</div></article>`).join('');
   $('#favorites-only').setAttribute('aria-pressed',String(rating==='Favorite'));
   $('#reset-shelf').hidden=!(rating||stars||q);
   $('#empty').hidden=bottles.length>0;
@@ -69,6 +69,16 @@ function navigate(page){
   }
   window.scrollTo(0,0);
 }
+function cabinetLayout(preference){
+  const layout=preference==='list'?'list':'shelf';
+  $('#bottles').setAttribute('data-layout',layout);
+  for(const mode of ['shelf','list'])$('#layout-'+mode).setAttribute('aria-pressed',String(mode===layout));
+}
+for(const mode of ['shelf','list'])$('#layout-'+mode).onclick=()=>{
+  cabinetLayout(mode);
+  try{localStorage.setItem('fb:layout',mode);}catch{}
+};
+try{cabinetLayout(localStorage.getItem('fb:layout'));}catch{cabinetLayout('shelf');}
 function showShelf(member){
   for(const key of ['search','rating-filter','stars-filter'])$('#'+key).value='';
   $('#member-filter').value=member;
@@ -964,16 +974,85 @@ function commonFlavors(notes){
   const common=[...counts].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).slice(0,3);
   return common.length?'<small>Rated 3+ out of 5 · '+common.map(([name,n])=>escape(name)+' ('+n+' members)').join(' · ')+'</small>':'';
 }
+function resultName(pour){
+  if(pour.blind_label&&!pour.revealed)return pour.blind_label;
+  return [pour.whiskey_name,pour.release,pour.blind_label].filter(Boolean).join(' · ');
+}
+function flightRecap(pours,byPour,memberId){
+  const people=new Set(),mentions=new Map();
+  const rows=[];
+  for(const [index,pour] of pours.entries()){
+    const notes=byPour.get(pour.id);
+    if(!notes.length)continue;
+    const scores=notes.map(t=>t.score);
+    const name=resultName(pour);
+    rows.push({name,index:index+1,count:notes.length,average:scores.reduce((a,b)=>a+b,0)/scores.length,
+      mine:notes.find(t=>t.member_id===memberId)?.score,low:Math.min(...scores),high:Math.max(...scores)});
+    for(const note of notes){
+      people.add(note.member_id);
+      const tags=(note.notes||'').split(',').map(term=>term.trim()).filter(term=>words.includes(term));
+      for(const stage of Object.values(note.flavors||{})){
+        for(const [name,value] of Object.entries(stage))if(value>=3)tags.push(name);
+      }
+      for(const tag of tags){
+        if(!mentions.has(tag))mentions.set(tag,new Set());
+        mentions.get(tag).add(note.member_id);
+      }
+    }
+  }
+  if(!rows.length)return '';
+  const group=rows.filter(row=>row.count>=2),mine=rows.filter(row=>row.mine!=null);
+  const ranked=group.length>=2;
+  const field=ranked?'average':'mine';
+  const candidates=ranked?group:mine;
+  const best=Math.max(...candidates.map(row=>row[field]));
+  const leaders=candidates.filter(row=>row[field]===best);
+  const tied=leaders.length>1;
+  const names=list=>list.length>2?list.length+' pours tied':list.map(row=>escape(row.name)+(rows.some(other=>other!==row&&other.name===row.name)?' · Pour '+row.index:'')).join(' &amp; ');
+  const shared=[...mentions].filter(([,members])=>members.size>1).sort((a,b)=>b[1].size-a[1].size).slice(0,3);
+  const highlights=[];
+  if(ranked&&mine.length){
+    const personal=Math.max(...mine.map(row=>row.mine));
+    const picks=mine.filter(row=>row.mine===personal);
+    highlights.push('<div><dt>Your '+(mine.length===1?'score':picks.length>1?'joint favorites':'favorite')+'</dt><dd>'+names(picks)+' · '+personal+'/10</dd></div>');
+  }
+  if(ranked){
+    const spreads=group.map(row=>row.high-row.low);
+    const min=Math.min(...spreads),max=Math.max(...spreads);
+    if(min!==max){
+      for(const [label,spread] of [['Closest scores',min],['Widest split',max]]){
+        const matches=group.filter(row=>row.high-row.low===spread);
+        highlights.push('<div><dt>'+label+'</dt><dd>'+(matches.length>2?matches.length+' pours · '+spread+' point range':matches.map(row=>names([row])+' · '+(spread?row.low+'–'+row.high:'all '+row.low)+'/10').join('<br>'))+'</dd></div>');
+      }
+    }
+  }
+  if(shared.length)highlights.push('<div><dt>Shared notes</dt><dd>'+shared.map(([tag,set])=>escape(tag)+' ('+set.size+')').join(' · ')+'</dd></div>');
+  const title=ranked?'Society favorite':mine.length>1?'Your favorite':mine.length?'Your score':'Flight in progress';
+  const caption=ranked?group.length+' pours with 2+ scores · '+(tied?'Tied for first':leaders[0].count+' scores for this pour'):
+    'Society favorites need two pours with at least two scores each.';
+  const dial=leaders.length?`<div class="recap-dial">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray=".55 1.45"/>
+    <circle cx="50" cy="50" r="39" pathLength="10" stroke-dasharray="${best} 10"/></svg>
+    <strong>${best.toFixed(1)}</strong><small>of 10</small></div>`:'';
+  return `<section class="recap" aria-label="Flight highlights">
+    <div class="recap-top"><div><span class="eyebrow">${title}${tied?' · Tie':''}</span>
+    <h3>${leaders.length?names(leaders):people.size+' '+(people.size===1?'member':'members')+' tasting'}</h3>
+    <p>${caption}</p></div>${dial}</div>
+    ${highlights.length?'<dl>'+highlights.join('')+'</dl>':''}
+    ${shared.length?'<small>Shared notes count each member once per term, using quick notes and intensities of 3/5 or higher.</small>':''}
+    </section>`;
+}
 function renderResults(){
   const pours=state.pours.filter(p=>String(p.event_id)===selectedEventId);
   const byPour=new Map(pours.map(p=>[p.id,[]]));
   const notes=state.tastings.filter(t=>byPour.has(t.event_pour_id));
   notes.forEach(t=>byPour.get(t.event_pour_id).push(t));
   $('#results-panel').innerHTML=notes.length?`<div class="collection-title"><h2>Flight results</h2></div>
-    <p class="help">Society average out of 10. Expand a pour for individual scores and notes.</p>
+    ${flightRecap(pours,byPour,currentUser.member_id)}
+    <p class="help">Expand a pour for individual scores and notes.</p>
     ${pours.map(p=>{
       const list=byPour.get(p.id),mine=list.find(t=>t.member_id===currentUser.member_id);
-      return `<details class="group" data-expand="pour-${p.id}"><summary>${escape(p.whiskey_name)} <small>${meanScore(list)} avg · ${list.length} tasted${mine?' · You '+mine.score+'/10':''}</small>${commonFlavors(list)}</summary>
+      return `<details class="group" data-expand="pour-${p.id}"><summary>${escape(resultName(p))} <small>${meanScore(list)} avg · ${list.length} tasted${mine?' · You '+mine.score+'/10':''}</small>${commonFlavors(list)}</summary>
         ${wishButton(p)}${list.map(noteBody).join('')||'<p>No scores yet.</p>'}</details>`;
     }).join('')}
     <details class="group" data-expand="compare"><summary>Compare scores &amp; flavor intensities</summary>${comparison(pours,notes)}</details>`:'<p class="empty">Results appear here after the first score.</p>';

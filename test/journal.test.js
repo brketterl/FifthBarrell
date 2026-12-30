@@ -230,3 +230,58 @@ test('background update yields to typing, hidden tabs and newer saves',async()=>
   await run("api=async()=>{state={revision:'saved'};return {revision:'late'}};checkFlight()");
   assert.equal(run('state.revision'),'saved');
 });
+
+test('flight recap separates personal scores from society rankings and counts distinct voices',()=>{
+  const {run}=harness();
+  run(`
+    const lineup=[{id:1,whiskey_name:'Oak & Rye'},{id:2,whiskey_name:'Barrel B'},{id:3,whiskey_name:'Solo'}];
+    const votes=new Map([
+      [1,[{member_id:1,score:8,notes:'Oak, Vanilla',flavors:{nose:{Oak:5},finish:{Oak:4}}},{member_id:2,score:8,flavors:{nose:{Oak:3}}}]],
+      [2,[{member_id:1,score:9,notes:'Oak, Vanilla'},{member_id:2,score:5,notes:'not Vanilla'}]],
+      [3,[{member_id:2,score:10}]]
+    ]);
+  `);
+  const html=run('flightRecap(lineup,votes,1)');
+  assert.match(html,/Society favorite/);
+  assert.match(html,/<h3>Oak &amp; Rye<\/h3>/);
+  assert.match(html,/Your favorite<\/dt><dd>Barrel B · 9\/10/);
+  assert.match(html,/Closest scores.*all 8\/10/);
+  assert.match(html,/Widest split.*5–9\/10/);
+  assert.match(html,/Oak \(2\)/);
+  assert.doesNotMatch(html,/Vanilla|Solo/);
+  assert.doesNotMatch(run('flightRecap(lineup,votes,99)'),/Your favorite/);
+  const tied=run("votes.get(2)[1].score=7;flightRecap(lineup,votes,1)");
+  assert.match(tied,/Society favorite · Tie/);
+  assert.match(tied,/<h3>Oak &amp; Rye &amp; Barrel B<\/h3>/);
+  assert.equal(run('flightRecap([],votes,1)'),'');
+});
+
+test('a partial flight uses the blind alias until reveal and does not crown a single pour',()=>{
+  const {run}=harness();
+  run(`
+    const sample={id:1,whiskey_name:'Hidden',release:'Rare',blind_label:'Glass A',revealed:0};
+    const votes=new Map([[1,[{member_id:1,score:8},{member_id:2,score:7}]]]);
+  `);
+  const html=run('flightRecap([sample],votes,1)');
+  assert.match(html,/Your score/);
+  assert.match(html,/Glass A/);
+  assert.doesNotMatch(html,/Hidden|Rare|Society favorite<\/span>/);
+  assert.equal(run('sample.revealed=1;resultName(sample)'),'Hidden · Rare · Glass A');
+});
+
+test('layout switching preserves filters, persists choice and tolerates blocked storage',()=>{
+  const {run,get,context}=harness();
+  get('#search').value='rye';
+  context.localStorage={setItem(k,v){this[k]=v;}};
+  get('#layout-list').onclick();
+  assert.equal(context.localStorage['fb:layout'],'list');
+  assert.equal(get('#bottles')['data-layout'],'list');
+  assert.equal(get('#layout-list')['aria-pressed'],'true');
+  assert.equal(get('#layout-shelf')['aria-pressed'],'false');
+  delete context.localStorage;
+  get('#layout-shelf').onclick();
+  assert.equal(get('#search').value,'rye');
+  assert.equal(get('#bottles')['data-layout'],'shelf');
+  run("cabinetLayout('bad')");
+  assert.equal(get('#layout-shelf')['aria-pressed'],'true');
+});

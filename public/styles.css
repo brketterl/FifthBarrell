@@ -495,3 +495,80 @@ body:has(#bottle-dialog[open]){overflow:hidden}
 #bottle-form .basics input,#pour-identity-fields input{font-size:16px;width:100%;min-height:44px}
 #bottle-form .basics .wide{grid-column:1/-1}
 #bottle-form :focus-visible,#shelf-tools :focus-visible,#flight-tools :focus-visible{outline:3px solid #a26025;outline-offset:2px}
+
+/* The two layouts share the same cards, search results and reading order. */
+#shelf-tools{align-items:center;gap:6px}
+#cabinet-layout{display:flex;background:#eee4d8;border:1px solid var(--line);border-radius:26px;padding:2px}
+#cabinet-layout button,#shelf-tools #favorites-only{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:14px;padding:8px 12px}
+#cabinet-layout button{background:none;border:0}
+#cabinet-layout button[aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:0 2px 4px #38223125}
+#cabinet-layout svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.6}
+#shelf-tools #favorites-only{margin-left:auto}
+#shelf-tools #reset-shelf{padding:6px 8px;border:0;background:transparent;text-decoration:underline}
+#bottles .bottle-card{min-width:0;overflow-wrap:anywhere}
+#bottles .card-body{min-width:0}
+#bottles .card-body h3{margin:0 0 5px;font:21px/1.15 Georgia,serif;letter-spacing:-.025em}
+#bottles .bottle-rating{margin:5px 0;font-size:13px}
+#bottles .bottle-meta,#bottles .card-owner{font-size:13px;line-height:1.35}
+#bottles .card-rule,#bottles .edition,#bottles .avatar{display:none}
+#bottles .card-owner{gap:4px;flex-wrap:wrap;margin-top:6px}
+#bottles .remaining-line{margin:9px 0 0;font-size:11px}
+#bottles .cabinet-photo-credit{font-size:11px}
+#bottles .badge{font-size:11px;top:8px;left:8px;right:auto;max-width:calc(100% - 16px);padding:4px 7px;border-radius:10px}
+#bottles[data-layout=shelf]{grid-template-columns:repeat(auto-fill,minmax(min(100%,216px),1fr));gap:16px}
+#bottles[data-layout=shelf] .bottle-card{display:flex;flex-direction:column}
+#bottles[data-layout=shelf] .bottle-art{height:182px;min-height:0;flex:none;background:radial-gradient(ellipse at 50% 90%,#ecc693,transparent 65%),linear-gradient(135deg,#fbf4e8,#f1dfc7)}
+#bottles[data-layout=shelf] .bottle-art::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(#d8ac7c,#985933)}
+#bottles[data-layout=shelf] .bottle-art svg{height:78%;width:92%;position:absolute;bottom:9px}
+#bottles[data-layout=shelf] .cabinet-photo{padding:12px 10px 15px}
+#bottles[data-layout=shelf] .bottle-art:has(.badge:not(:empty)) .cabinet-photo{padding-top:38px}
+#bottles[data-layout=shelf] .bottle-art:has(.badge:not(:empty)) svg{height:69%}
+#bottles[data-layout=shelf] .card-body{padding:14px;flex:1;display:flex;flex-direction:column}
+#bottles[data-layout=shelf] .card-owner{margin-top:auto;padding-top:8px}
+#bottles[data-layout=shelf] .card-body>svg{margin-top:4px}
+#bottles[data-layout=shelf] .cabinet-photo-credit{order:2;padding:0 14px 10px}
+#bottles[data-layout=list]{grid-template-columns:1fr;gap:8px}
+#bottles[data-layout=list] .bottle-card{display:grid;grid-template-columns:88px minmax(0,1fr)}
+#bottles[data-layout=list] .bottle-art{grid-area:1/1;height:auto;min-height:104px}
+#bottles[data-layout=list] .bottle-art svg{height:90px;width:80px}
+#bottles[data-layout=list] .badge,#bottles[data-layout=list] .distillery,#bottles[data-layout=list] .star-display{display:none}
+#bottles[data-layout=list] .card-body{grid-area:1/2;padding:12px 14px}
+#bottles[data-layout=list] .card-body h3{font-size:19px}
+#bottles[data-layout=list] .bottle-rating,#bottles[data-layout=list] .bottle-meta:not(:empty):not(.edition){display:inline;margin:0 8px 0 0}
+#bottles[data-layout=list] .cabinet-photo-credit{grid-column:1/-1;padding:4px 12px}
+#bottles[data-layout=list] .remaining-line{margin-top:4px}
+@media(max-width:800px){
+ #bottles[data-layout=shelf]{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #bottles[data-layout=shelf] .card-body{padding:12px}
+ #bottles[data-layout=shelf] .card-body h3{font-size:18px}
+ #bottles[data-layout=shelf] .bottle-art{height:clamp(148px,42vw,192px)}
+ #bottles[data-layout=shelf] .distillery{display:none}
+ #bottles .star-display .rating-star{width:15px;font-size:15px}
+}
+@media(max-width:365px){
+ #cabinet-layout button,#shelf-tools #favorites-only{padding:7px 9px;font-size:13px}
+ #bottles[data-layout=shelf] .card-body{padding:10px}
+ #bottles[data-layout=list] .bottle-card{grid-template-columns:70px minmax(0,1fr)}
+}
+
+/* Flight recap */
+.recap{background:radial-gradient(ellipse at top right,#793943 0,transparent 65%),linear-gradient(135deg,#251924,#462339);color:var(--cream);padding:clamp(16px,4vw,26px);border-radius:22px;overflow-wrap:anywhere}
+.recap-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.recap-top>div:first-child{min-width:0}
+.recap .eyebrow{color:#ffcf8b;letter-spacing:.12em;font-weight:700}
+.recap h3{font:clamp(24px,6vw,34px)/1.08 Georgia,serif;color:var(--cream);margin:7px 0;letter-spacing:-.025em}
+.recap p,.recap>small{font-size:13px;line-height:1.4;color:#eeded6;margin:0}
+.recap>small{display:block;margin-top:10px;font-size:12px}
+.recap-dial{position:relative;flex:none;width:clamp(76px,23vw,110px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.recap-dial svg{position:absolute;inset:0;width:100%;height:100%;stroke:#ffcc88;stroke-width:5;fill:none;transform:rotate(-90deg)}
+.recap-dial circle:first-child{opacity:.55}
+.recap-dial circle+circle{stroke-width:3.5;stroke-linecap:round}
+.recap-dial strong{font:clamp(23px,6vw,32px)/1 Georgia,serif;letter-spacing:-.04em}
+.recap-dial small{font-size:11px;color:#ffddae;margin-top:3px}
+.recap dl{margin:15px 0 0}
+.recap dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid #ffddb732}
+.recap dt{color:#ffdbab;font-size:13px;font-weight:600}
+.recap dd{margin:0;font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+ .recap-dial circle+circle{animation:ring-in .65s ease-out}
+}
