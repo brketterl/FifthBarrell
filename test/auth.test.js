@@ -25,6 +25,17 @@ test('accounts, invitations, sessions, and member/host permissions',async()=>{
  const b={name:'Bourbon',member_id:member.id,rating:'Favorite',remaining:100};
  assert.equal((await request('bottles','POST',{...b,member_id:1},taster.cookie)).status,403);assert.equal((await request('bottles','POST',b,taster.cookie)).status,201);
  const event=(await request('events','POST',{name:'Flight',event_date:'2026-11-08',tasting_mode:'blind'},admin.cookie)).data;
+ const route='attendance/'+event.id;
+ assert.equal((await request(route,'PUT',{})).status,401);
+ const before=(await request('state','GET',null,admin.cookie)).data.revision;
+ for(let i=0;i<2;i++)assert.equal((await request(route,'PUT',{member_id:1},taster.cookie)).status,200);
+ const joined=(await request('state?since='+before+'&account='+account,'GET',null,admin.cookie)).data;
+ assert.deepEqual(joined.attendance,[{event_id:event.id,member_id:member.id}]);
+ await request(route,'DELETE',{member_id:member.id},admin.cookie);
+ assert.equal((await request('state','GET',null,admin.cookie)).data.attendance.length,1);
+ await request(route,'DELETE',{},taster.cookie);
+ assert.deepEqual((await request('state','GET',null,admin.cookie)).data.attendance,[]);
+ assert.equal((await request('attendance/999','PUT',{},taster.cookie)).status,404);
  assert.equal((await request(`events/${event.id}/pours`,'POST',{whiskey_name:'Sample A'},taster.cookie)).status,403);
  const pour=(await request(`events/${event.id}/pours`,'POST',{whiskey_name:'Sample A'},admin.cookie)).data;
  assert.equal((await request(`pours/${pour.id}/reveal`,'PUT',{whiskey_name:'Secret'},taster.cookie)).status,403);

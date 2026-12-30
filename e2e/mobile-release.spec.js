@@ -3,6 +3,7 @@ import http from 'node:http';
 import {createApp} from '../server.js';
 
 test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({page,context})=>{
+  test.setTimeout(60000);
   const app=createApp(':memory:'),server=http.createServer(app.handler);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
@@ -117,7 +118,19 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await expect(page.locator('#save-bottle')).toHaveText('Add another bottle');
     await page.locator('#bottle-form .close').first().click();
     await page.click('#events-nav');
-    await page.click('#resume-flight');
+    await page.click('[data-panel=live]');
+    await page.click('#live-example');
+    await expect(page.locator('#live-board')).toContainText('6 of 12');
+    await page.click('[data-live-action=simulate]');
+    await expect(page.locator('#live-board')).toContainText('7 of 12');
+    for(const width of [320,375,390,430]){
+      await page.setViewportSize({width,height:width===320?568:844});
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+    }
+    await page.click('#live-example');
+    await page.click('[data-live-action=join]');
+    await expect(page.locator('#live-board')).toContainText('Host (you)');
+    await page.click('[data-live-action=taste]');
     await context.setOffline(true);
     await expect(page.locator('#tasting-form .connection-notice')).toBeVisible();
     await page.fill('#quick-note','Oak');
@@ -131,11 +144,15 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await next.click('#resume-flight');
     await expect(next.locator('#quick-note')).toHaveValue('Oak');
     await next.click('#save-taste');
-    await next.click('[data-panel=results]');
+    await next.click('[data-panel=live]');
+    await next.click('#live-board summary');
+    await expect(next.locator('#live-board')).toContainText('1 of 1 finished');
+    await post('tastings',{member_id:guest.id,event_pour_id:pour.id,whiskey_name:'Rye',tasted_on:'2026-12-01',score:6,flavors:{}});
+    await expect(next.locator('#live-board')).toContainText('2 of 2 finished',{timeout:11000});
+    await expect(next.locator('#live-board details')).toHaveAttribute('open','');
+    await next.click('[data-live-action=results]');
     const summary=next.locator('#results-panel .group > summary').first();
     await summary.click();
-    await post('tastings',{member_id:guest.id,event_pour_id:pour.id,whiskey_name:'Rye',tasted_on:'2026-12-01',score:6,flavors:{}});
-    await next.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await expect(summary).toContainText('7.0 avg');
     await expect(next.locator('.recap h3')).toHaveText('Rye');
     await expect(next.locator('.recap .eyebrow')).toHaveText('Your score');

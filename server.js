@@ -44,6 +44,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
     db.exec("ALTER TABLE wishes ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
   const tastings=setupTastings(db);
   const events=setupEvents(db);
+  db.exec(`CREATE TABLE IF NOT EXISTS flight_attendance (
+    event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    PRIMARY KEY(event_id,member_id)
+  )`);
   const research=setupResearch(db,openaiLabel);
   const recommend=setupRecommendations(db,catalog,openaiLabel);
   const photos=setupPhotos(db,photoFetch);
@@ -205,6 +210,16 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           return send(res,201,{id:Number(saved.lastInsertRowid)});
         }
       }
+      const attendance=url.pathname.match(/^\/api\/attendance\/(\d+)$/);
+      if(attendance&&['PUT','DELETE'].includes(req.method)){
+        if(!user)return send(res,401,{error:'Please sign in to join a flight.'});
+        const id=Number(attendance[1]);
+        if(!db.prepare('SELECT 1 FROM events WHERE id=?').get(id))return send(res,404,{error:'Flight not found.'});
+        const sql=req.method==='PUT'?'INSERT OR IGNORE INTO flight_attendance(event_id,member_id) VALUES(?,?)':
+          'DELETE FROM flight_attendance WHERE event_id=? AND member_id=?';
+        db.prepare(sql).run(id,user.member_id);
+        return send(res,200,{ok:true});
+      }
       if (url.pathname==='/api/state' && req.method==='GET') {
         const {writes,external}=changes.get();
         const revision=instance+'-'+writes+'-'+external;
@@ -212,7 +227,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(!user||String(user.id)!==url.searchParams.get('account'))return send(res,403,{error:'Session changed.'});
           if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
         }
-        return send(res,200,{revision,wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
+        return send(res,200,{revision,attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all(),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
       }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
@@ -289,7 +304,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/live.js':'live.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',

@@ -423,7 +423,7 @@ $('#half-score').onclick=()=>{
 };
 
 function nextPour(pour,member){
-  if(!pour||tastingPanel!=='flight'||Number(member)!==currentUser.member_id)return null;
+  if(!pour||!['flight','live'].includes(tastingPanel)||Number(member)!==currentUser.member_id)return null;
   const flight=state.pours.filter(p=>p.event_id===pour.event_id);
   const index=flight.findIndex(p=>p.id===pour.id);
   if(index<0)return null;
@@ -602,7 +602,7 @@ tasteForm.onsubmit=async e=>{
     return;
   }
   toast('Tasting saved.');
-  if(existing&&tastingPanel!=='flight')restoreNote(existing.id);
+  if(existing&&['journal','results'].includes(tastingPanel))restoreNote(existing.id);
   if(pour&&tastingPanel==='flight')document.querySelector('.flight-card [data-taste-pour="'+pour.id+'"]')?.focus({preventScroll:true});
 };
 $('#event-content').onclick=async e=>{
@@ -845,30 +845,42 @@ let authMode='login',inviteToken='';
 let tastingPanel='flight';
 function showPanel(panel){
   tastingPanel=panel;
+  if(panel!=='live'){
+    liveExample=null;
+    const board=$('#live-board');
+    if(board.lastMarkup){board.innerHTML='';board.lastMarkup='';}
+  }
+  $('#live-panel').hidden=panel!=='live';
   document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===panel)));
   $('#event-content').hidden=panel!=='flight';
   $('#results-panel').hidden=panel!=='results';
   $('#journal-panel').hidden=panel!=='journal';
   $('#flight-tools').hidden=panel==='journal';
   $('#flight-sync').hidden=panel==='journal'||!selectedEventId;
-  $('#flight-sync').textContent='Checks for updates every 15 seconds';
+  $('#flight-sync').textContent=tastingPanel==='live'?'Live · Checking every 5 seconds':'Checks for updates every 15 seconds';
   $('#events-view .intro').textContent={
     flight:'Score each pour at your own pace. Add details whenever you like.',
+    live:'Follow everyone’s progress without seeing scores.',
     results:'See how the group rated each pour.',
     journal:'Find past notes by event, bottle or member.'
   }[panel];
   $('#add-event').hidden=panel!=='flight';
+  if(panel==='live')renderLive();
   if(panel==='journal')renderJournal();
   if(panel==='results')renderResults();
 }
-document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>showPanel(b.dataset.panel));
+setupLive();
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>{
+  showPanel(b.dataset.panel);
+  if(b.dataset.panel==='live')checkFlight();
+});
 $('#refresh-flight').onclick=async()=>{try{await refresh();toast('Flight updated.');}catch(e){toast(e.message);}};
 // Recheck the screen and the original state after the request. A save, a new
 // dialog or a change of flight takes precedence over an in-flight response.
 let checkingFlight=false;
 function watchingFlight(){
-  return currentUser&&selectedEventId&&!document.hidden&&!$('#events-view').hidden&&
-    tastingPanel!=='journal'&&!document.querySelector('dialog[open]');
+  return currentUser&&(selectedEventId||tastingPanel==='live')&&!document.hidden&&!$('#events-view').hidden&&
+    tastingPanel!=='journal'&&!liveExample&&!changingAttendance&&!document.querySelector('dialog[open]');
 }
 async function checkFlight(){
   if(checkingFlight||!watchingFlight())return;
@@ -877,13 +889,13 @@ async function checkFlight(){
   try{
     const next=await api('state?since='+encodeURIComponent(before.revision)+'&account='+currentUser.id);
     if(!watchingFlight()||before!==state||eventId!==selectedEventId)return;
-    $('#flight-sync').textContent='Checks for updates every 15 seconds';
+    $('#flight-sync').textContent=tastingPanel==='live'?'Live · Checking every 5 seconds':'Checks for updates every 15 seconds';
     if(next.unchanged)return;
     const panel=$('#results-panel');
     const open=[...panel.querySelectorAll('details[open][data-expand]')].map(d=>d.dataset.expand);
     const tableX=panel.querySelector('.comparison-scroll')?.scrollLeft;
     const active=document.activeElement||document.body;
-    const focused=active.closest?.('[data-expand]')?.dataset.expand;
+    const focused=active.closest?.('#results-panel [data-expand]')?.dataset.expand;
     const action=['data-taste-pour','data-edit-tasting','data-remove-tasting','data-wish-pour'].find(k=>active.hasAttribute(k));
     const selector=action?'['+action+'="'+active.getAttribute(action)+'"]':focused?'[data-expand="'+focused+'"] > summary':null;
     const top=selector?active.getBoundingClientRect().top:null;
@@ -902,7 +914,8 @@ async function checkFlight(){
     if(watchingFlight()&&before===state)$('#flight-sync').textContent='Couldn’t update. Retrying automatically.';
   }finally{checkingFlight=false;}
 }
-window.setInterval?.(checkFlight,15000);
+window.setInterval?.(()=>{if(tastingPanel!=='live')checkFlight();},15000);
+window.setInterval?.(()=>{if(tastingPanel==='live')checkFlight();},5000);
 document.addEventListener('visibilitychange',checkFlight);
 $('#journal-search').oninput=renderJournal;
 

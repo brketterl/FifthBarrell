@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fifth Barrel">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script></head>
+<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/app.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script></head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="sprite"><symbol id="rocks" viewBox="0 0 300 310" fill="none">
 <defs>
@@ -93,10 +93,14 @@
 <div class="heading-row"><div><div class="eyebrow">GOOD COMPANY. A FLIGHT TO REMEMBER.</div><h1>Tastings</h1><p class="intro">Bring the society together. Explore each pour. Compare your impressions.</p></div><button class="primary" id="add-event">＋ New flight</button></div>
 <div class="switcher" role="group" aria-label="Tasting views">
 <button data-panel="flight" aria-pressed="true">Flight</button>
+<button data-panel="live" aria-pressed="false">Live</button>
 <button data-panel="results" aria-pressed="false">Results</button>
 <button data-panel="journal" aria-pressed="false">Journal</button></div>
 <div class="toolbar" id="flight-tools"><select id="event-select" aria-label="Select tasting event"></select><button class="secondary" id="refresh-flight">Refresh</button></div><p id="flight-sync" class="help" hidden></p>
 <div id="event-content"></div>
+<div id="live-panel" hidden>
+<button type="button" class="secondary" id="live-example" hidden>Try a sample flight</button>
+<div id="live-board"></div></div>
 <div id="results-panel" hidden></div>
 <div id="journal-panel" hidden>
 <button class="secondary" id="journal-palate" aria-haspopup="dialog" aria-controls="palate-dialog">My palate →</button>

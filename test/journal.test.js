@@ -8,7 +8,7 @@ import vm from 'node:vm';
 function harness(hostname='localhost'){
   const nodes=new Map();
   const get=id=>{
-    if(!nodes.has(id))nodes.set(id,{value:'',children:[],remove(){this.removed=true;},addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
+    if(!nodes.has(id))nodes.set(id,{value:'',children:[],remove(){this.removed=true;},addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k];},removeAttribute(k){delete this[k];},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
     return nodes.get(id);
   };
   const context=vm.createContext({
@@ -17,6 +17,7 @@ function harness(hostname='localhost'){
     Event,sessionStorage:new Map(),fetch:()=>new Promise(()=>{}),window:{scrollTo(){}},console
   });
   const run=code=>vm.runInContext(code,context);
+  run(readFileSync(new URL('../public/live.js',import.meta.url),'utf8'));
   run(readFileSync(new URL('../public/app.js',import.meta.url),'utf8'));
 
   run(readFileSync(new URL('../public/palate.js',import.meta.url),'utf8'));
@@ -524,4 +525,82 @@ test('recommendations are opt-in, escape AI text, and pass only a reviewed pick 
   assert.equal(dialog.open,false);
   assert.equal(run('review.name'),'Bottle');
   assert.equal(run('calls'),1);
+});
+
+test('live board measures only this flight, includes check-ins and hides blind identity and scores',()=>{
+  const {run}=harness();
+  run(`
+    const sample=makeLiveExample();
+    sample.pours[0].whiskey_name='Secret whiskey';
+    sample.members.push({id:7,name:'Absent'});
+    sample.members[0].name='<Alex>';
+    sample.attendance.push({member_id:7,event_id:2});
+    sample.tastings.push({event_pour_id:1,member_id:1,score:8.5,notes:'Hidden impressions'},{member_id:7,event_pour_id:44});
+    sample.attendance=sample.attendance.filter(r=>r.member_id!==1);
+    const board=flightProgress(sample,'1',2);
+  `);
+  assert.equal(run('board.total'),12);
+  assert.equal(run('board.done'),6);
+  assert.equal(run('board.finished'),1);
+  assert.equal(run('board.me.name'),'Morgan');
+  assert.equal(run('board.next.id'),3);
+  const card=run('liveCard(board,false)');
+  assert.match(card,/50%/);
+  assert.match(card,/Glass A/);
+  assert.match(card,/&lt;Alex&gt;/);
+  assert.doesNotMatch(card,/8\.5|Hidden impressions|Secret whiskey|Absent|<Alex>/);
+  assert.match(card,/Taste pour 3/);
+  assert.match(card,/Still tasting · Sam/);
+});
+
+test('live flight sample simulates progress without writing, does not poll and exits cleanly',async()=>{
+  const {get,run}=harness();
+  run("currentUser={member_id:1};state=makeLiveExample();selectedEventId='1';showPanel('live')");
+  const board=get('#live-board');
+  assert.match(board.innerHTML,/6 of 12/);
+  get('#live-example').onclick();
+  assert.equal(run('!!watchingFlight()'),false);
+  for(let i=0;i<6;i++)await board.onclick({target:{closest:()=>({dataset:{liveAction:'simulate'}})}});
+  assert.match(board.innerHTML,/12 of 12 scores saved/);
+  assert.match(board.innerHTML,/Restart sample/);
+  assert.equal(run('state.tastings.length'),6);
+  get('#live-example').onclick();
+  assert.match(board.innerHTML,/6 of 12/);
+  assert.doesNotMatch(board.innerHTML,/Restart sample/);
+  run("showPanel('flight')");
+  assert.equal(board.innerHTML,'');
+});
+
+test('live check-in, withdrawal and completion work without exposing sample controls on production',async()=>{
+  const {get,run}=harness('fifth-barrel-production-o606.onrender.com');
+  run(`
+    currentUser={member_id:7};state=makeLiveExample();state.members.push({id:7,name:'Guest'});
+    selectedEventId='1';showPanel('live');
+    let last;
+    api=async(path,method)=>{last=path+method;state.attendance=method==='PUT'?[...state.attendance,{member_id:7,event_id:1}]:state.attendance.filter(a=>a.member_id!==7)};
+    refresh=async()=>renderLive();
+  `);
+  const board=get('#live-board');
+  assert.equal(get('#live-example').onclick,undefined);
+  assert.match(board.innerHTML,/Join flight/);
+  const act=liveAction=>board.onclick({target:{closest:()=>({dataset:{liveAction}})}});
+  await act('join');
+  assert.equal(run('last'),'attendance/1PUT');
+  assert.match(board.innerHTML,/Guest \(you\)/);
+  await act('leave');
+  assert.equal(run('last'),'attendance/1DELETE');
+  assert.match(board.innerHTML,/Join flight/);
+  run("state.pours=[];renderLive()");
+  assert.match(board.innerHTML,/Waiting for pours/);
+  assert.doesNotMatch(board.innerHTML,/Everyone finished/);
+});
+
+test('live updates preserve an expanded pour when another member scores',()=>{
+  const {get,run}=harness();
+  run("currentUser={member_id:1};state=makeLiveExample();selectedEventId='1';showPanel('live')");
+  const board=get('#live-board'),detail={dataset:{expand:'live-pour-1'},open:false};
+  board.querySelectorAll=s=>s==='details[open]'?[{dataset:detail.dataset}]:[detail];
+  run("state.tastings.push({member_id:4,event_pour_id:1});renderLive()");
+  assert.equal(detail.open,true);
+  assert.match(board.innerHTML,/7 of 12/);
 });
