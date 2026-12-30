@@ -164,3 +164,214 @@ body:has(#tasting-dialog[open]){overflow:hidden}
  #tasting-dialog .taste-head>div{min-width:0}
  #taste-scroll input[type=date]{min-width:0;max-width:100%}
 }
+
+/* Fifth Barrel • evening service */
+:root{--paper:#faf5ec;--ink:#30202b;--green:#49243c;--gold:#90501e;--line:#e1d6c9;--muted:#685c60;--night:#241822;--bronze:#f3bf7a;--cream:#fff7e7;--wine:#6c3146;--panel:#fffdf8}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink)}
+.sprite{position:absolute;pointer-events:none}
+h1,h2,h3{overflow-wrap:anywhere;letter-spacing:-.035em}
+h1{font-size:clamp(36px,4vw,54px)}
+h2{font-size:27px}
+.intro,.help,.notice,.member-card p,.bottle-meta,.bottle-rating{color:var(--muted);font-size:14px;line-height:1.5}
+.eyebrow{font-size:10px;letter-spacing:.16em}
+button,summary,.bottle-card{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #bc7227;outline-offset:2px}
+button{transition:transform .16s ease,background-color .16s,color .16s}
+button:active{transform:scale(.97)}
+button:disabled{cursor:default}
+.primary,.secondary,.danger{font-size:14px;min-height:46px;white-space:normal;border-radius:13px;padding:11px 16px}
+.primary{background:var(--green);color:white;box-shadow:0 3px 6px #39182d0e}
+.secondary{background:#f1e8dd;border:1px solid #e4d4c6}
+.danger{color:#912e31}
+input,textarea,select,.toolbar input,.toolbar select{background:var(--panel);border-color:#d9cbbb;border-radius:11px;font-size:16px;min-width:0}
+.toolbar input,.toolbar select{height:46px}
+input:focus,select:focus,textarea:focus{border-color:#91513b}
+label,legend{color:var(--ink)}
+.sidebar{background:linear-gradient(160deg,#392131,#211721 70%);padding-top:34px;gap:6px;z-index:5;overflow:auto}
+.wordmark{display:inline-flex;flex-direction:column;align-items:center;font:27px/1 Georgia,serif;letter-spacing:-1.2px;color:var(--cream);white-space:nowrap}
+.wordmark small,.brand .wordmark small{font:600 9px/1.1 Arial;letter-spacing:.28em;color:var(--bronze);margin-top:7px}
+.sidebar .brand{margin-bottom:42px}
+.sidebar .nav{display:flex;align-items:center;gap:14px;border-radius:14px;font-size:15px;color:#ddcfd3;min-height:48px}
+.sidebar .nav.active{box-shadow:none;background:#ffffff12;color:var(--bronze);font-weight:600}
+.sidebar .nav.active svg{fill:#ffbe7228}
+header{height:78px;border-bottom:1px solid var(--line);justify-content:flex-end;gap:12px;letter-spacing:0}
+.phone-brand{display:none}
+#account-label{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+header button{width:44px;height:44px;border:0;display:grid;place-items:center;background:transparent;color:var(--ink);padding:0;flex-shrink:0}
+#my-profile{background:#f2e2cd;border:1px solid #e3c9ae;border-radius:50%;font-weight:bold;font-size:14px}
+#sign-out{color:#785668}
+#sign-out svg{width:21px}
+main>section,main>footer,main>header{max-width:1220px;margin-inline:auto}
+.lounge,.auth-art{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 78% 82%,#8e422b 0%,transparent 43%),linear-gradient(125deg,#231722 6%,#482435 64%,#2c1926);color:var(--cream)}
+.lounge{border-radius:28px;margin-top:26px;display:flex;align-items:center;min-height:340px;padding:clamp(25px,4vw,58px);box-shadow:0 12px 35px #4c282219}
+.lounge:after,.auth-art:after{content:"";position:absolute;inset:0;border:1px solid #ffc98733;border-radius:inherit;pointer-events:none}
+.dram{position:absolute;width:48%;height:100%;right:2%;top:0;z-index:-1;pointer-events:none}
+.lounge-copy{width:52%;min-width:0}
+.lounge .eyebrow{color:#f2bc77;font-size:11px}
+.lounge h1{margin:18px 0 10px;font:clamp(40px,4.5vw,72px)/1.03 Georgia,serif;letter-spacing:-.048em;overflow-wrap:anywhere}
+#welcome-copy{margin:0 0 24px;color:#eededb;font-size:16px}
+#home-tasting,#auth-form>.primary{background:linear-gradient(115deg,#ffdb97,#edab61);color:#381d1e;box-shadow:0 3px 15px #1e0a202b;font-size:16px;min-height:50px;border-radius:50px;padding-inline:23px}
+.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0 30px}
+.shortcuts button,.flight-link,.blank-shelf,#my-shelf button{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--ink);padding:18px;min-width:0;text-align:left}
+.shortcuts button{justify-content:center;font-size:15px;font-weight:600}
+.shortcuts svg{color:#904928}
+.home-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+.home-grid>div{min-width:0}
+.shelf-title{display:flex;align-items:center;justify-content:space-between;min-height:50px;margin-bottom:12px}
+.shelf-title button{color:var(--wine);font-weight:600;background:none;border:0;padding:10px 0 10px 10px;min-height:44px}
+#my-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#my-shelf button{flex-direction:column;align-items:stretch;padding:0 0 14px;overflow:hidden;gap:6px}
+.miniature{display:grid;place-items:center;height:145px;background:radial-gradient(ellipse at bottom,#ecd3a9,#f6eee2 80%);margin-bottom:6px}
+.miniature svg,.miniature img{width:100%;max-width:100%;height:125px;object-fit:contain;filter:drop-shadow(4px 6px 5px #44270c26)}
+#my-shelf strong,.flight-link strong{font:19px/1.18 Georgia;letter-spacing:-.03em;overflow-wrap:anywhere;display:block}
+#my-shelf strong,#my-shelf small{padding:0 10px}
+#my-shelf small,.flight-link small{color:#81502c;font-size:13px}
+.flight-link,.blank-shelf,#my-shelf .blank-shelf{width:100%;justify-content:space-between;margin-bottom:10px}
+.flight-link span:last-child{white-space:nowrap;font-weight:600;color:#7a3849}
+.flight-link strong{margin-top:5px}
+#my-shelf .blank-shelf,.blank-shelf{grid-column:1/-1;align-items:center;justify-content:center;border:1px dashed #c1a480;font-weight:600;color:var(--wine);padding:22px 8px}
+dialog{border-radius:22px;background:var(--paper);border:1px solid var(--line)}
+dialog::backdrop{background:#160e19b8;backdrop-filter:blur(6px)}
+#auth-dialog{padding:0;background:var(--night);color:var(--cream);border:1px solid #674539;max-height:95dvh}
+#auth-dialog::backdrop{background:radial-gradient(ellipse at top,#502c39,#1d131e 70%)}
+#auth-form{padding:0 25px 26px}
+.auth-art{margin:0 -25px 22px;display:flex;align-items:center;padding:0 25px;height:175px}
+.auth-art .dram{right:0;width:46%}
+.auth-art .wordmark{font-size:clamp(23px,7.4vw,36px)}
+#auth-form h2{font-size:32px;color:var(--cream)}
+#auth-form .help,#auth-form label{color:#e3d4d0;font-size:14px}
+#auth-form input,#auth-form select{background:#392935;border-color:#634c55;color:white;min-height:48px}
+#auth-form .form-error{color:#ffb8a7}
+#auth-form>.primary{width:100%;margin-top:4px}
+
+.stats,.bottle-card,.group,.member-card,.flight-card,.empty,.event-banner,.notice{border-radius:18px;background:var(--panel);border-color:var(--line)}
+.stats small,.stats span,.card-body .distillery,.card-owner,.remaining-line{color:var(--muted)}
+.stats small{font-size:10px}
+.avatar{background:#ecdcc8;color:var(--green)}
+.badge:empty,.card-body .distillery:empty,.bottle-meta:empty{display:none}
+.bottle-art{background:radial-gradient(ellipse at bottom,#e6c698,#f6ecdc 80%)}
+.switcher{border-radius:16px;background:#eae0d4}
+.switcher button{border-radius:12px}
+.switcher [aria-pressed=true]{background:var(--green);box-shadow:0 3px 9px #4d25442b;color:#fff4dd}
+.event-banner{background:#f3e5d2}
+.event-banner p,.group small,.group summary small,.group[open]>summary{color:#6c4650}
+.event-progress{font-weight:600;font-size:14px}
+progress{display:block;width:100%;height:6px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:#e7d8ca;accent-color:#a85b23}
+progress::-webkit-progress-bar{background:#e7d8ca}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#9f492e,#e39c3d);transition:width .35s ease}
+progress::-moz-progress-bar{background:#b46429}
+.event-progress progress{margin:9px 0}
+.flight-card .member-actions,.event-banner .member-actions{align-items:center}
+.flight-card .member-actions .primary{flex-basis:100%}
+.flight-card .member-actions .secondary,.manage-pour summary{font-size:13px}
+.flight-card .member-actions .secondary{padding-inline:10px}
+.flight-score strong{font:26px Georgia}
+.score-ring{width:42px;height:42px;transform:rotate(-90deg);fill:none;stroke:#edddca;stroke-width:4px}
+.score-ring circle+circle{stroke:#ac562e;stroke-linecap:round}
+#tasting-dialog{background:var(--paper)}
+.taste-head{background:linear-gradient(110deg,#291b26,#552941);color:var(--cream)}
+.taste-head .eyebrow{color:var(--bronze)}
+.taste-head #close-taste{color:white}
+#pour-progress{flex:none;border-radius:0;height:5px}
+#tasting-form .dialog-actions button{border-radius:15px}
+#tasting-form #next-taste{background:var(--green);color:white;border:0}
+#tasting-form .dialog-actions:has(#next-taste:not([hidden])) #save-taste{background:#f2e6d6;color:var(--green)}
+#scores button,#half-score,#quick-words button{border-radius:13px;border-color:#d8c9b9;color:#402332;background:var(--panel)}
+#scores button{font:600 19px Georgia}
+#quick-words button{border-radius:23px}
+#tasting-form button[aria-pressed=true]{background:#582a41;box-shadow:inset 0 -3px #d99754;border-color:#582a41}
+#quick-note{border-color:#d8c9b9}
+#toast{background:var(--night);color:var(--cream);width:max-content;border-radius:16px}
+@media(max-width:1050px){
+ .home-grid{grid-template-columns:1fr}
+ .shortcuts{gap:9px}
+ .shortcuts button{padding:16px 6px;font-size:14px;gap:6px}
+ .lounge{min-height:280px}
+}
+@media(max-width:800px){
+ main{margin-left:0;padding:0 16px calc(95px + env(safe-area-inset-bottom))}
+ .sidebar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset:auto 0 0;width:100%;height:auto;gap:0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -5px 24px #24111f18;overflow:visible;background:#291b26}
+ .sidebar .brand,.sidebar .sidebar-bottom{display:none}
+ .sidebar .nav{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;margin:0;padding:7px 0;min-height:60px}
+ .sidebar .nav.active{background:transparent}
+ .sidebar .nav.active svg{transform:translateY(-2px)}
+ #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+ header{min-height:0;height:72px;gap:5px;padding:0;flex-wrap:nowrap;border:0}
+ header .phone-brand{display:block;text-decoration:none;margin-right:auto}
+ .phone-brand .wordmark{font-size:25px;color:var(--ink)}
+ .phone-brand small{color:#90501e;font-size:8px}
+ #account-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .lounge{margin:0;border-radius:23px;padding:23px 18px;min-height:255px}
+ .lounge-copy{width:56%}
+ .lounge .eyebrow{font-size:10px;letter-spacing:.13em}
+ .lounge h1{font-size:clamp(32px,9vw,45px);margin:13px 0 9px}
+ .lounge .dram{right:-4%;width:53%;top:-3%}
+ #welcome-copy{font-size:14px;margin-bottom:16px}
+ #home-tasting{padding:11px 14px;font-size:14px;min-height:46px}
+ .shortcuts{margin:14px 0 18px;gap:8px}
+ .shortcuts button{flex-direction:column;gap:7px;min-height:84px;border-radius:16px;font-size:13px;text-align:center;padding:9px 3px}
+ .shelf-title{margin-bottom:6px}
+ .shelf-title h2{font-size:24px}
+ .home-grid{gap:17px}
+ #my-shelf{gap:8px}
+ #my-shelf strong{font-size:16px}
+ #my-shelf small{font-size:12px}
+ .miniature{height:117px}
+ .miniature svg,.miniature img{height:103px}
+ .heading-row,#events-view .heading-row{margin:8px 0 16px;align-items:center;gap:8px}
+ .heading-row .eyebrow,.heading-row .intro{display:none}
+ .heading-row h1,#events-view .heading-row h1{font-size:34px;margin:0}
+ .heading-row .primary{font-size:14px;margin:0;padding:11px 14px}
+ .stats>div{padding:12px}
+ .stats span{display:none}
+ .stats strong{margin:5px 0 0;font-size:24px}
+ .stats small{letter-spacing:.05em}
+ .collection-title{flex-wrap:wrap;margin:20px 0 12px}
+ .collection-title h2{font-size:23px}
+ .toolbar{flex-wrap:wrap}
+ .toolbar select{flex:1 1 40%;max-width:100%}
+ #events-view .toolbar select{flex:1;min-width:0}
+ .bottle-grid,.member-grid{grid-template-columns:1fr}
+ .bottle-card{display:grid;grid-template-columns:31% minmax(0,1fr);align-items:stretch}
+ .bottle-card .bottle-art{height:auto;min-height:156px;grid-row:1;grid-column:1}
+ .bottle-card .card-body{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere}
+ .bottle-card .cabinet-photo-credit{grid-column:1/-1}
+ .bottle-card .badge{top:5px;left:4px;right:4px;text-align:center;white-space:normal}
+ .bottle-art svg,.bottle-art img{max-width:100%}
+ .card-body .distillery{font-size:10px}
+ .card-body h3{font-size:21px}
+ .card-body .card-owner{flex-wrap:wrap}
+ .member-actions{gap:7px}
+ .dialog-header h2{font-size:27px}
+ dialog{padding:18px}
+ .dialog-actions,.detail-actions{flex-wrap:wrap}
+ #tasting-form .dialog-actions{flex-wrap:nowrap}
+ #tasting-form .dialog-actions button{min-width:0}
+ footer{display:none}
+}
+@media(max-width:360px){
+ .sidebar .nav{font-size:11px}
+ .lounge{padding:20px 14px}
+ .lounge .dram{width:51%}
+ .lounge h1{font-size:30px}
+ .shortcuts button{font-size:12px}
+ #home-tasting{font-size:13px;padding:10px}
+ .auth-art{height:132px}
+ .auth-art .wordmark{font-size:22px}
+}
+@keyframes rise-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes pour-in{from{transform:translateY(115px)}to{transform:translateY(0)}}
+@keyframes light-pass{0%,100%{opacity:.56}45%{opacity:1;transform:scale(1.06)}}
+@keyframes touch-pop{0%{transform:scale(.94)}65%{transform:scale(1.04)}100%{transform:none}}
+@keyframes ring-in{from{stroke-dasharray:0 10}}
+@media(prefers-reduced-motion:no-preference){
+ main>section:not([hidden]),dialog[open] .taste-head,.group[open]>.tasting-card{animation:rise-in .24s ease-out}
+ .dram-fill{animation:pour-in 1.25s cubic-bezier(.2,.65,.25,1) both}
+ .glimmer{transform-origin:center;transform-box:fill-box;animation:light-pass 2.1s .7s 2 ease-in-out}
+ .score-ring circle+circle{animation:ring-in .55s ease-out}
+ #tasting-form button[aria-pressed=true],.nav.active svg{animation:touch-pop .22s ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ button:active,.bottle-card:hover,.sidebar .nav.active svg{transform:none}
+}

@@ -133,3 +133,31 @@ test('failed save retains entries and a failed refresh after save closes without
   assert.equal(dialog.open,false);
   assert.match(get('#toast').textContent,/Tasting saved/);
 });
+
+test('home prioritizes the member’s unfinished flight today and keeps upcoming pours closed',()=>{
+  const {get,run}=harness();
+  run(`
+    currentUser={member_id:1,name:'Jess Lane'};
+
+    state.events=[
+      {id:1,event_date:'2999-12-31',name:'Tomorrow'},
+      {id:2,event_date:localDate(),name:'First'},
+      {id:3,event_date:localDate(),name:'Second'},
+      {id:4,event_date:'2000-12-29',name:'Yesterday'}
+    ];
+    state.pours=[{id:1,event_id:1},{id:2,event_id:2},{id:3,event_id:3},{id:4,event_id:3}];
+    state.tastings=[{member_id:1,event_pour_id:3},{member_id:2,event_pour_id:4}];
+    renderHome();
+  `);
+  assert.equal(get('#hero-title').textContent,'Second');
+  assert.equal(get('#welcome-copy').textContent,'1 of 2 tasted');
+  assert.match(get('#home-tasting').textContent,/Continue/);
+  run("state.tastings.push({member_id:1,event_pour_id:4});renderHome()");
+  assert.equal(get('#hero-title').textContent,'First');
+  assert.match(get('#home-tasting').textContent,/Start/);
+  run("state.events=state.events.filter(e=>e.event_date!==localDate());renderHome()");
+  assert.equal(get('#hero-title').textContent,'Tomorrow');
+  assert.match(get('#home-tasting').textContent,/View flight/);
+  run('state.events=[];renderHome()');
+  assert.match(get('#hero-title').textContent,/Jess/);
+});

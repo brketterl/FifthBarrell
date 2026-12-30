@@ -46,7 +46,7 @@ function render() {
   $('#stat-members').textContent=state.members.length;
   $('#collection-heading').textContent=member?`${owner(Number(member))}’s cabinet`:'The society’s collection';
   $('#collection-count').textContent=`${bottles.length} bottle${bottles.length===1?'':'s'}`;
-  $('#bottles').innerHTML=bottles.map(b=>`<article class="bottle-card" tabindex="0" role="button" aria-label="View ${escape(b.name)}" data-bottle="${b.id}"><div class="bottle-art"><span class="badge">${b.rating==='Favorite'?'☆ ':''}${escape(b.rating||'No preference tag')}</span>${art(b)}</div>${b.photo?'<div class="cabinet-photo-credit">'+photoCredit(b.photo)+'</div>':''}<div class="card-body"><div class="distillery">${escape(b.distillery||'Distillery not specified')}</div><h3>${escape(b.name)}</h3>${starRating(b)}${b.label?'<p class="bottle-meta">Label: '+escape(b.label)+(b.expression?' · '+escape(b.expression):'')+'</p>':''}<div class="bottle-meta">${b.proof==null?'Proof not recorded':b.proof+' PROOF'} &nbsp;·&nbsp; ${b.year||'Year not recorded'}${b.release?' · '+escape(b.release):''}</div><div class="card-rule"></div><div class="card-owner"><span><span class="avatar">${escape(initials(owner(b.member_id)))}</span>${escape(owner(b.member_id))}</span><span>${b.price==null?'—':money(b.price)}</span></div><div class="remaining-line"><span>LEFT IN THE BOTTLE</span><span>${b.remaining}%</span></div>${meter(b.remaining)}</div></article>`).join('');
+  $('#bottles').innerHTML=bottles.map(b=>`<article class="bottle-card" tabindex="0" role="button" aria-label="View ${escape(b.name)}" data-bottle="${b.id}"><div class="bottle-art"><span class="badge">${b.rating==='Favorite'?'☆ ':''}${escape(b.rating||'')}</span>${art(b)}</div>${b.photo?'<div class="cabinet-photo-credit">'+photoCredit(b.photo)+'</div>':''}<div class="card-body"><div class="distillery">${escape(b.distillery||'')}</div><h3>${escape(b.name)}</h3>${starRating(b)}${b.label?'<p class="bottle-meta">Label: '+escape(b.label)+(b.expression?' · '+escape(b.expression):'')+'</p>':''}<div class="bottle-meta">${escape([b.proof==null?'':b.proof+' proof',b.year,b.release].filter(Boolean).join(' · '))}</div><div class="card-rule"></div><div class="card-owner"><span><span class="avatar">${escape(initials(owner(b.member_id)))}</span>${escape(owner(b.member_id))}</span><span>${b.price==null?'—':money(b.price)}</span></div><div class="remaining-line"><span>LEFT IN THE BOTTLE</span><span>${b.remaining}%</span></div>${meter(b.remaining)}</div></article>`).join('');
   $('#empty').hidden=bottles.length>0;
   $('#empty h2').textContent=state.bottles.length?'No bottles on this shelf.':'A good collection starts with one bottle.';
   $('#empty p').textContent=state.bottles.length?'Try a different member, star rating, preference tag, or search.':'Add your members, then give your first bottle a place on the shelf.';
@@ -60,7 +60,10 @@ async function refresh() { if(currentUser)currentUser=(await api('auth/session')
 function navigate(page){
   for(const id of ['home','cabinet','events','wishlist','members']){
     $('#'+id+'-view').hidden=id!==page;
-    $('#'+id+'-nav').classList.toggle('active',id===page);
+    const button=$('#'+id+'-nav');
+    button.classList.toggle('active',id===page);
+    if(id===page)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
   }
   window.scrollTo(0,0);
 }
@@ -136,7 +139,7 @@ function renderEvents() {
     const resume=remaining.length?'<button class="primary" id="resume-flight" data-taste-pour="'+remaining[0].id+'">'+(remaining.length===pours.length?'Start tasting':'Continue tasting')+' →</button>':'';
     $('#event-content').innerHTML=`${resume}<div class="event-banner"><div><div class="eyebrow">${selected.blind_mode?'BLIND TASTING EVENT':'SOCIETY TASTING EVENT'} · ${escape(selected.event_date)}</div><h2>${escape(selected.name)}</h2><p>${escape(selected.location||'Location not specified')} · ${pours.length} pours · ${new Set(tastings.map(t=>t.member_id)).size} members tasted</p></div><div class="member-actions"><button class="primary" id="add-pour">＋ Add a pour</button><button class="danger" id="remove-event">Remove event</button></div></div><div class="flight-grid">${pours.map((p,i)=>{
       const notes=tastings.filter(t=>t.event_pour_id===p.id),mine=notes.find(t=>t.member_id===currentUser?.member_id);
-      return `<article class="flight-card"><span class="eyebrow">POUR ${i+1}</span><h3>${escape(p.whiskey_name)}</h3>${p.blind_label?'<p class="help">'+escape(p.blind_label)+(p.revealed?' · Revealed':' · Identity not entered')+'</p>':''}${p.label?'<p class="help">Label: '+escape(p.label)+(p.expression?' · '+escape(p.expression):'')+'</p>':''}<p class="help">${escape([p.distillery,p.proof==null?'':p.proof+' proof',p.release].filter(Boolean).join(' · '))}</p><div class="flight-score"><strong>${mine?mine.score+'/10':'—'}</strong><span>${mine?'Your score':'Ready to taste'}</span></div><div class="member-actions"><button class="primary" data-taste-pour="${p.id}">${mine?'Edit my tasting':'Taste this pour'}</button>${wishButton(p)}${selected.blind_mode&&!p.revealed?'<button class="secondary" data-reveal-pour="'+p.id+'">Enter bourbon & reveal</button>':''}<details class="manage-pour"><summary>Manage pour</summary><button class="danger" data-remove-pour="${p.id}">Remove pour</button></details></div></article>`;
+      return `<article class="flight-card"><span class="eyebrow">POUR ${i+1}</span><h3>${escape(p.whiskey_name)}</h3>${p.blind_label?'<p class="help">'+escape(p.blind_label)+(p.revealed?' · Revealed':' · Identity not entered')+'</p>':''}${p.label?'<p class="help">Label: '+escape(p.label)+(p.expression?' · '+escape(p.expression):'')+'</p>':''}<p class="help">${escape([p.distillery,p.proof==null?'':p.proof+' proof',p.release].filter(Boolean).join(' · '))}</p><div class="flight-score">${mine?'<svg class="score-ring" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17"/><circle cx="21" cy="21" r="17" pathLength="10" stroke-dasharray="'+mine.score+' 10"/></svg>':''}<strong>${mine?mine.score+'/10':'—'}</strong><span>${mine?'Your score':'Ready to taste'}</span></div><div class="member-actions"><button class="primary" data-taste-pour="${p.id}">${mine?'Edit my tasting':'Taste this pour'}</button>${wishButton(p)}${selected.blind_mode&&!p.revealed?'<button class="secondary" data-reveal-pour="'+p.id+'">Enter bourbon & reveal</button>':''}<details class="manage-pour"><summary>Manage pour</summary><button class="danger" data-remove-pour="${p.id}">Remove pour</button></details></div></article>`;
     }).join('')||'<div class="empty"><h2>Choose your lineup.</h2><p>Add a pour from the cabinet or enter a whiskey manually.</p></div>'}</div>`;
     $('#add-pour').onclick=()=>showPourForm(selected);
     $('#remove-event').onclick=async()=>{
@@ -359,6 +362,10 @@ function taste(pour,existing=null) {
   tasteDialog.showModal();
   sizeTastingSheet();
   $('#taste-scroll').scrollTop=0;
+  const bar=$('#pour-progress');
+  bar.hidden=position<0;
+  bar.max=flight.length||1;
+  bar.value=position+1;
 }
 tasteForm.onsubmit=async e=>{
   e.preventDefault();
@@ -456,21 +463,72 @@ initialize().catch(e=>{ $('#empty').hidden=false; $('#empty h2').textContent='Th
 
 function home(){navigate('home');}
 $('#home-nav').onclick=home;
-$('#home-tasting').onclick=()=>$('#events-nav').click();
+
 $('#my-cabinet').onclick=()=>{view(false);$('#member-filter').value=currentUser?.member_id??'';render();};
 $('#home-bottle').onclick=()=>bottleDialog();
 $('#home-host').onclick=()=>{$('#events-nav').click();$('#add-event').click();};
 $('#home-journal').onclick=()=>{navigate('events');$('#journal-search').value='';$('#taster-filter').value=currentUser.member_id;showPanel('journal');};
-function renderHome(){
-  $('#welcome-copy').textContent=currentUser?`Welcome, ${currentUser.name}. Your next great pour starts here.`:'Your bottles, your palate, our society.';
-  const upcoming=state.events.filter(e=>e.event_date>=localDate()).sort((a,b)=>a.event_date.localeCompare(b.event_date));
-  const events=upcoming.length?upcoming:state.events.slice(0,3);
-  $('#home-events').innerHTML=events.length?events.map(e=>`<article class="member-card"><div class="eyebrow">${escape(e.event_date)} · ${e.blind_mode?'BLIND FLIGHT':'OPEN LABEL'}</div><h3>${escape(e.name)}</h3><p>${escape(e.location||'Location to be arranged')} · ${state.pours.filter(p=>p.event_id===e.id).length} pours</p><button class="secondary" data-open-event="${e.id}">Take a seat →</button></article>`).join(''):'<div class="empty"><h2>The next gathering starts with you.</h2><p>Host your first tasting and build a flight together.</p></div>';
+function flightStatus(event){
+  const pours=state.pours.filter(p=>p.event_id===event.id);
+  const rated=new Set(state.tastings.filter(t=>t.member_id===currentUser?.member_id).map(t=>t.event_pour_id));
+  const done=pours.filter(p=>rated.has(p.id)).length;
+  return {event,pours,done,next:pours.find(p=>!rated.has(p.id))};
 }
-$('#home-events').onclick=e=>{const button=e.target.closest('[data-open-event]');if(button){selectedEventId=button.dataset.openEvent;renderEvents();applyPermissions();$('#events-nav').click();}};
+function featuredFlight(today){
+  const flights=state.events.map(flightStatus);
+  const active=flights.filter(f=>f.event.event_date===today&&f.next);
+  return active.find(f=>f.done)||active[0]||flights.find(f=>f.event.event_date===today)||
+    flights.filter(f=>f.event.event_date>today).sort((a,b)=>a.event.event_date.localeCompare(b.event.event_date))[0];
+}
+function openFlight(id,start=false){
+  selectedEventId=String(id);
+  $('#events-nav').click();
+  renderEvents();
+  if(start)$('#resume-flight')?.click();
+}
+function renderHome(){
+  const today=localDate(),featured=featuredFlight(today);
+  const live=featured?.event.event_date===today;
+  const first=currentUser?.name.trim().split(/\s+/)[0]||'';
+  $('#hero-kicker').textContent=live?'TODAY’S FLIGHT':featured?'UPCOMING FLIGHT':'THE TASTING ROOM';
+  $('#hero-title').textContent=featured?.event.name||('Welcome'+(first?', '+first:'')+'.');
+  const date=e=>new Date(e.event_date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  $('#welcome-copy').textContent=live?featured.done+' of '+featured.pours.length+' tasted':
+    featured?date(featured.event):'Your bottles, notes and flights.';
+  const action=$('#home-tasting');
+  action.textContent=(live&&featured.next?(featured.done?'Continue tasting':'Start tasting'):featured?'View flight':'Explore tastings')+' →';
+  action.onclick=()=>featured?openFlight(featured.event.id,live&&!!featured.next):$('#events-nav').click();
+  const cabinet=state.bottles.filter(b=>b.member_id===currentUser?.member_id);
+  $('#my-shelf').innerHTML=cabinet.slice(0,3).map(b=>`<button data-shelf="${b.id}">
+    <span class="miniature">${art(b)}</span><strong>${escape(b.name)}</strong>
+    <small>${escape([b.proof!=null?b.proof+' proof':'',b.stars!=null?'★ '+b.stars:''].filter(Boolean).join(' · '))}</small>
+    </button>`).join('')||'<button class="blank-shelf">＋ Add your first bottle</button>';
+  const events=[...state.events].sort((a,b)=>{
+    const future=a.event_date>=today;
+    if(future!==(b.event_date>=today))return future?-1:1;
+    return (future?1:-1)*a.event_date.localeCompare(b.event_date);
+  }).slice(0,4);
+  $('#home-events').innerHTML=events.map(e=>{
+    const {done,pours}=flightStatus(e);
+    return `<button class="flight-link" data-open-event="${e.id}">
+      <span><small>${date(e)} · ${e.blind_mode?'Blind':'Open'}</small><strong>${escape(e.name)}</strong></span>
+      <span>${done}/${pours.length} ›</span></button>`;
+  }).join('')||'<button class="blank-shelf">＋ Plan your first flight</button>';
+}
+$('#my-shelf').onclick=e=>{
+  const card=e.target.closest('[data-shelf]');
+  if(card)detail(Number(card.dataset.shelf));
+  else if(e.target.closest('.blank-shelf'))bottleDialog();
+};
+$('#home-events').onclick=e=>{
+  const button=e.target.closest('[data-open-event]');
+  if(button)openFlight(button.dataset.openEvent);
+  else if(e.target.closest('.blank-shelf'))$('#home-host').click();
+};
 function applyPermissions(){
   if(!currentUser)return;
   const admin=currentUser.role==='admin';
+  $('#my-profile').textContent=initials(currentUser.name);
   $('#account-label').textContent=currentUser.name+' · '+(admin?'Society administrator':'Society member');$('#sign-out').hidden=false;$('#my-profile').hidden=false;$('#add-member').hidden=!admin;
   for(const select of [$('#bottle-form').elements.member_id,$('#tasting-form').elements.member_id]){if(!admin){select.innerHTML=`<option value="${currentUser.member_id}">${escape(currentUser.name)}</option>`;}}
   document.querySelectorAll('[data-remove-member]').forEach(b=>b.hidden=!admin||state.members.find(m=>m.id===Number(b.dataset.removeMember))?.role==='admin');
@@ -485,7 +543,7 @@ function applyPermissions(){
   const selected=state.events.find(e=>String(e.id)===selectedEventId),host=admin||selected?.host_member_id===currentUser.member_id;
   for(const selector of ['#add-pour','#remove-event','.manage-pour','[data-remove-pour]','[data-reveal-pour]'])document.querySelectorAll(selector).forEach(b=>b.hidden=!host);
   for(const selector of ['[data-edit-tasting]','[data-remove-tasting]'])document.querySelectorAll(selector).forEach(b=>{const id=Number(b.dataset.editTasting||b.dataset.removeTasting);b.hidden=!admin&&state.tastings.find(t=>t.id===id)?.member_id!==currentUser.member_id;});
-  if(selected){const pours=state.pours.filter(p=>p.event_id===selected.id),done=state.tastings.filter(t=>t.member_id===currentUser.member_id&&pours.some(p=>p.id===t.event_pour_id));$('#event-content .event-progress')?.remove();$('#event-content').insertAdjacentHTML('afterbegin',`<p class="event-progress">Your flight: ${done.length} of ${pours.length} pours tasted</p>`);}
+  if(selected){const pours=state.pours.filter(p=>p.event_id===selected.id),done=state.tastings.filter(t=>t.member_id===currentUser.member_id&&pours.some(p=>p.id===t.event_pour_id));$('#event-content .event-progress')?.remove();$('#event-content').insertAdjacentHTML('afterbegin',`<p class="event-progress">Your flight · ${done.length} of ${pours.length} tasted<progress aria-label="Your flight" value="${done.length}" max="${pours.length||1}"></progress></p>`);}
 }
 $('#members').addEventListener('click',async e=>{const b=e.target.closest('[data-invite]');if(!b)return;try{const invite=await api('auth/invite','POST',{member_id:Number(b.dataset.invite)});$('#invite-link').value=new URL(invite.url,location.origin).href;$('#invite-dialog').showModal();}catch(e){toast(e.message);}});
 let authMode='login',inviteToken='';
