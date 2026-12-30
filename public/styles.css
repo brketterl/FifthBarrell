@@ -190,7 +190,12 @@ label,legend{color:var(--ink)}
 .sidebar{background:linear-gradient(160deg,#392131,#211721 70%);padding-top:34px;gap:6px;z-index:5;overflow:auto}
 .wordmark{display:inline-flex;flex-direction:column;align-items:center;font:27px/1 Georgia,serif;letter-spacing:-1.2px;color:var(--cream);white-space:nowrap}
 .wordmark small,.brand .wordmark small{font:600 9px/1.1 Arial;letter-spacing:.28em;color:var(--bronze);margin-top:7px}
-.sidebar .brand{margin-bottom:42px}
+.sidebar .brand{margin-bottom:26px}
+.society-lockup{display:grid;justify-items:center;width:min(100%,164px)}
+.society-lockup img{display:block;width:100%;height:auto;filter:invert(1) sepia(.2)}
+.society-lockup small,.brand .society-lockup small{margin:0;color:var(--bronze);font:600 10px/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.42em;padding-left:.42em}
+.phone-monogram{display:block;overflow:hidden;width:47px;height:45px;flex:none}
+.phone-monogram img{display:block;max-width:none;transform:translate(-31px,-3px)}
 .sidebar .nav{display:flex;align-items:center;gap:14px;border-radius:14px;font-size:15px;color:#ddcfd3;min-height:48px}
 .sidebar .nav.active{box-shadow:none;background:#ffffff12;color:var(--bronze);font-weight:600}
 .sidebar .nav.active svg{fill:#ffbe7228}
@@ -237,7 +242,7 @@ dialog::backdrop{background:#160e19b8;backdrop-filter:blur(6px)}
 #auth-form{padding:0 25px 26px}
 .auth-art{margin:0 -25px 22px;display:flex;align-items:center;padding:0 25px;height:175px}
 .auth-art .dram{right:0;width:46%}
-.auth-art .wordmark{font-size:clamp(23px,7.4vw,36px)}
+.auth-art .society-lockup{width:min(52%,170px)}
 #auth-form h2{font-size:32px;color:var(--cream)}
 #auth-form .help,#auth-form label{color:#e3d4d0;font-size:14px}
 #auth-form input,#auth-form select{background:#392935;border-color:#634c55;color:white;min-height:48px}
@@ -297,7 +302,7 @@ progress::-moz-progress-bar{background:#b46429}
  .sidebar .nav.active svg{transform:translateY(-2px)}
  #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
  header{min-height:0;height:72px;gap:5px;padding:0;flex-wrap:nowrap;border:0}
- header .phone-brand{display:block;text-decoration:none;margin-right:auto}
+ header .phone-brand{display:flex;align-items:center;gap:6px;text-decoration:none;margin-right:auto}
  .phone-brand .wordmark{font-size:25px;color:var(--ink)}
  .phone-brand small{color:#90501e;font-size:8px}
  #account-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -357,7 +362,8 @@ progress::-moz-progress-bar{background:#b46429}
  .shortcuts button{font-size:12px}
  #home-tasting{font-size:13px;padding:10px}
  .auth-art{height:132px}
- .auth-art .wordmark{font-size:22px}
+ .auth-art .society-lockup{width:50%}
+ .phone-brand .wordmark{font-size:21px}
 }
 @keyframes rise-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes pour-in{from{transform:translateY(115px)}to{transform:translateY(0)}}
