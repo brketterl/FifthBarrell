@@ -11,6 +11,7 @@ import { setupTastings, tastingStages } from './tasting.js';
 import { setupEvents } from './events.js';
 import {searchLabel} from './label-search.js';
 import {setupPhotos,readPhotoBytes} from './photos.js';
+import {setupResearch} from './research.js';
 import {setupLabelAI} from './label-ai.js';
 import {loadOpenAIConfig} from './openai-config.js';
 
@@ -39,9 +40,10 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
     db.exec("ALTER TABLE wishes ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
   const tastings=setupTastings(db);
   const events=setupEvents(db);
+  const research=setupResearch(db,openaiLabel);
   const photos=setupPhotos(db,photoFetch);
   const bottleColumns=new Set(db.prepare('PRAGMA table_info(bottles)').all().map(c=>c.name));
-  for(const [name,type] of [['stars','REAL CHECK(stars BETWEEN 0.5 AND 5 AND stars*2=CAST(stars*2 AS INTEGER))'],['catalog_id','TEXT'],['age_years','REAL'],['size_ml','REAL'],['release','TEXT'],['label','TEXT'],['expression','TEXT'],['photo_id','TEXT REFERENCES photos(id) ON DELETE SET NULL']])if(!bottleColumns.has(name))db.exec(`ALTER TABLE bottles ADD COLUMN ${name} ${type}`);
+  for(const [name,type] of [['research_id','TEXT'],['stars','REAL CHECK(stars BETWEEN 0.5 AND 5 AND stars*2=CAST(stars*2 AS INTEGER))'],['catalog_id','TEXT'],['age_years','REAL'],['size_ml','REAL'],['release','TEXT'],['label','TEXT'],['expression','TEXT'],['photo_id','TEXT REFERENCES photos(id) ON DELETE SET NULL']])if(!bottleColumns.has(name))db.exec(`ALTER TABLE bottles ADD COLUMN ${name} ${type}`);
   // Preserve ratings from the original whole-star column while widening its constraint.
   if(db.prepare('PRAGMA table_info(bottles)').all().find(c=>c.name==='stars')?.type==='INTEGER'){
     db.exec(`BEGIN; ALTER TABLE bottles RENAME COLUMN stars TO legacy_stars;
@@ -70,6 +72,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if(input.photo_id!==null&&typeof input.photo_id!=='string')throw Error('Choose a valid bottle photo.');
       result.photo_id=input.photo_id||null;
       if(result.photo_id){const photoOwner=photos.owner(result.photo_id);if(photoOwner==null||(!user||user.role!=='admin'&&photoOwner!==user.member_id&&existingPhoto!==result.photo_id))throw Error('Choose your own uploaded photo or an image from search.');}
+    }
+    if(Object.hasOwn(input,'research_id')){
+      const id=input.research_id||null;
+      if(id&&(typeof id!=='string'||!research.profile(id)))throw Error('Invalid bottle reference.');
+      result.research_id=id;
     }
     result.catalog_id=input.catalog_id?.trim()||null;
     if(result.catalog_id?.length>250)throw new Error('Catalog reference is too long.');
@@ -125,6 +132,16 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           }
         }
       }
+      if(url.pathname.startsWith('/api/research')){
+        if(!user)return send(res,401,{error:'Please sign in.'});
+        if(url.pathname==='/api/research'&&req.method==='POST')
+          return send(res,200,await research.search(await body(req,4096),user.member_id));
+        const ref=url.pathname.match(/^\/api\/research\/([a-f0-9-]{36})$/);
+        if(ref&&req.method==='GET'){
+          const result=research.profile(ref[1]);
+          return result?send(res,200,result):send(res,404,{error:'Reference unavailable.'});
+        }
+      }
       if(url.pathname.startsWith('/api/label-recognition')&&!user)return send(res,401,{error:'Please sign in to read bottle labels.'});
       if(url.pathname==='/api/label-recognition/status'&&req.method==='GET')return send(res,200,{available:labelAI.available()});
       if(url.pathname==='/api/label-recognition'&&req.method==='POST')return send(res,200,await labelAI.recognize(await body(req,8*1024*1024),user.member_id));
@@ -160,7 +177,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
             const values=input.details;
             if(typeof values!=='object'||Array.isArray(values))throw Error('Invalid bottle details.');
             const candidate={name,release,member_id:member,remaining:100};
-            const keys=['distillery','proof','year','label','expression','age_years','size_ml','catalog_id'];
+            const keys=['distillery','proof','year','label','expression','age_years','size_ml','catalog_id','research_id'];
             for(const key of keys)candidate[key]=values[key];
             const validated=bottle(candidate,user);
             details=JSON.stringify(Object.fromEntries(keys.map(k=>[k,validated[k]])));
@@ -207,7 +224,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
         return send(res,removed?200:404,removed?{ok:true}:{error:'Tasting not found.'});
       }
       if (url.pathname==='/api/catalog' && req.method==='GET') {
-        return send(res,200,searchCatalog(url.searchParams.get('q')||'',{source:url.searchParams.get('source')||'',offset:url.searchParams.get('offset')||0}));
+        const q=url.searchParams.get('q')||'',source=url.searchParams.get('source')||'',offset=url.searchParams.get('offset')||0;
+        const data=searchCatalog(q,{source,offset});
+        if(user&&!source&&!Number(offset)&&q.length>=2&&q.length<=250)
+          data.savedResearch=research.cached(q).map(m=>({id:m.id,name:m.fields.name.value}));
+        return send(res,200,data);
       }
       if (url.pathname==='/api/members' && req.method==='POST') {
         const input=await body(req); const name=typeof input.name==='string'?input.name.trim():'';
@@ -250,7 +271,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       }
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
-      const files={'/':'index.html','/app.js':'app.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+      const files={'/':'index.html','/research.js':'research.js','/app.js':'app.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',

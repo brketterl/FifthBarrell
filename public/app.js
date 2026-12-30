@@ -74,7 +74,7 @@ for (const id of ['search','member-filter','rating-filter','stars-filter','sort'
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function memberDialog() { $('#member-form').reset(); $('#member-error').textContent=''; $('#member-dialog').showModal(); }
 $('#add-member').onclick=memberDialog;
-const identityKeys=['distillery','proof','label','expression','year','age_years','size_ml','catalog_id'];
+const identityKeys=['distillery','proof','label','expression','year','age_years','size_ml','catalog_id','research_id'];
 let destination='cabinet',wishId=null,fromWish=null,savingBottle=false;
 function normalized(value){return String(value??'').trim().toLowerCase();}
 function updateBottleInfo(){
@@ -214,6 +214,7 @@ function detail(id) {
   const b=state.bottles.find(b=>b.id===id); if(!b)return;
   $('#detail').innerHTML=`<div class="dialog-header"><div><div class="eyebrow">${escape(b.distillery||'THE COLLECTION')}</div><h2>${escape(b.name)}</h2></div><button class="icon-button" id="close-detail" aria-label="Close">×</button></div><div class="bottle-art detail-art"><span class="badge">${escape(b.rating||'No preference tag')}</span>${art(b)}</div>${b.photo?'<p class="cabinet-photo-credit">'+photoCredit(b.photo)+'</p>':''}${starRating(b)}<button class="secondary" id="wish-bottle">♡ Add to wishlist</button><div class="details-grid"><div><small>Member</small><strong>${escape(owner(b.member_id))}</strong></div><div><small>Label name</small><strong>${escape(b.label||'Not recorded')}</strong></div><div><small>Expression</small><strong>${escape(b.expression||'Not recorded')}</strong></div><div><small>Batch / release</small><strong>${escape(b.release||'—')}</strong></div><div><small>Proof</small><strong>${b.proof??'—'}</strong></div><div><small>Age statement</small><strong>${b.age_years==null?'—':b.age_years+' years'}</strong></div><div><small>Bottle size</small><strong>${b.size_ml==null?'—':b.size_ml+' mL'}</strong></div><div><small>Release year</small><strong>${b.year??'—'}</strong></div><div><small>Purchase price</small><strong>${b.price==null?'—':money(b.price)}</strong></div><div><small>Amount left</small><strong>${b.remaining}%</strong></div></div>${meter(b.remaining)}<div class="notes"><h3>Bourbon / tasting notes</h3><p>${escape(b.bourbon_notes||'No tasting notes yet.')}</p></div><div class="notes"><h3>Member notes</h3><p>${escape(b.member_notes||'No member notes yet.')}</p></div><div class="detail-actions"><button class="danger" id="delete-bottle">Remove bottle</button><button class="primary" id="edit-bottle">Edit bottle</button></div>`;
   $('#wish-bottle').onclick=()=>openWish(b);
+  if(b.research_id)$('#detail .detail-actions').insertAdjacentHTML('beforebegin','<button type="button" class="secondary" data-profile="'+escape(b.research_id)+'">View bottle research</button>');
   $('#close-detail').onclick=()=>$('#detail-dialog').close();
   $('#edit-bottle').onclick=()=>{ $('#detail-dialog').close(); bottleDialog(b); };
   $('#delete-bottle').onclick=async()=>{
@@ -541,16 +542,17 @@ function safeSourceLink(url,label) {
 }
 function catalogLookup(inputSelector,resultsSelector,referenceSelector,fill) {
   const input=$(inputSelector),source=$(inputSelector+'-source'),results=$(resultsSelector),reference=$(referenceSelector);let version=0;
-  function reset(){version++;input.value='';source.value='';results.replaceChildren();reference.hidden=true;reference.replaceChildren();}
+  function reset(){$('#saved-pour-research').hidden=true;version++;input.value='';source.value='';results.replaceChildren();reference.hidden=true;reference.replaceChildren();}
   async function search(offset=0){
-    const current=++version,q=input.value.trim();results.replaceChildren();if(q.length<2)return;
+    $('#saved-pour-research').hidden=true;const current=++version,q=input.value.trim();results.replaceChildren();if(q.length<2)return;
     try {
       const data=await api('catalog?q='+encodeURIComponent(q)+'&source='+encodeURIComponent(source.value)+'&offset='+offset);if(current!==version)return;
+      if(!offset)showSavedResearch(data.savedResearch,true);
       results.innerHTML=`<p class="help">${safeSourceLink(data.url,data.source)} · ${data.matched} matches${data.matched>data.results.length?' · Results '+(data.offset+1)+'–'+(data.offset+data.results.length):''}</p>`+(data.results.length?data.results.map((b,i)=>`<button type="button" class="lookup-result" data-result="${i}">${escape(b.name)}<small>Label: ${escape(b.label||'Not recorded')}${b.expression?' · Expression: '+escape(b.expression):''}</small><small>${escape(b.source||data.source)}${b.release?' · '+escape(b.release):''}${b.release_year_text?' · '+escape(b.release_year_text):''}${b.selection?' · Pick: '+escape(b.selection):''}${b.barrel?' · Barrel '+escape(b.barrel):''}${b.warehouse?' · Warehouse '+escape(b.warehouse):''}${b.floor?' · Floor '+escape(b.floor):''}${b.rick?' · Rick '+escape(b.rick):''}</small><small>${escape(b.distillery||'Distillery not verified')}${b.supplier?' · Supplier: '+escape(b.supplier):''} · ${b.proof==null?'Proof unknown':escape(b.proof)+' proof'}</small></button>`).join(''):'<p class="help">No catalog match. Enter your bottle details manually.</p>');
       results.insertAdjacentHTML('beforeend',`<div class="member-actions">${data.offset>0?'<button type="button" class="secondary" data-page="'+Math.max(0,data.offset-25)+'">Previous results</button>':''}${data.next_offset!=null?'<button type="button" class="secondary" data-page="'+data.next_offset+'">Next results</button>':''}</div>`);
       results.querySelectorAll('[data-page]').forEach(button=>button.onclick=()=>search(Number(button.dataset.page)));
       results.querySelectorAll('[data-result]').forEach(button=>button.onclick=()=>{
-        const b=data.results[Number(button.dataset.result)];fill(b);input.value=b.name;results.replaceChildren();reference.hidden=false;
+        const b=data.results[Number(button.dataset.result)];fill(b);$('#saved-pour-research').hidden=true;input.value=b.name;results.replaceChildren();reference.hidden=false;
         reference.innerHTML=`<strong>${escape(b.name)}</strong><p class="help">Brand: ${escape(b.brand||'Not recorded')}<br>Label: ${escape(b.label||'Not recorded')}<br>Expression: ${escape(b.expression||'Not recorded')}</p><p class="help">${safeSourceLink(b.url,b.source)}${b.license?' · '+safeSourceLink(b.license,'CC BY 4.0'):''}${b.last_verified?' · Source verification date: '+escape(b.last_verified):''}${b.release?' · '+escape(b.release):''}${b.release_year_text?' · '+escape(b.release_year_text):''}${b.selection?' · Pick: '+escape(b.selection):''}${b.barrel?' · Barrel '+escape(b.barrel):''}${b.warehouse?' · Warehouse '+escape(b.warehouse):''}${b.floor?' · Floor '+escape(b.floor):''}${b.rick?' · Rick '+escape(b.rick):''}<br>${b.age_years==null?'Age not stated':escape(b.age_years)+' years old'}${b.size_ml==null?'':' · '+escape(b.size_ml)+' mL'}${b.supplier?' · Supplier: '+escape(b.supplier):''}</p>${b.prices.length?'<details><summary>Dated retail reference prices</summary>'+b.prices.map(p=>`<p class="help">${escape(p.state||'Retail')} · ${money(p.amount_usd)} · ${escape(p.retrieved||'Date unknown')}<br>${safeSourceLink(p.url,p.source||'Price source')}${p.note?'<br>'+escape(p.note):''}</p>`).join('')+'</details>':''}${b.flags.length?'<details><summary>Source caveats</summary><ul>'+b.flags.map(flag=>'<li>'+escape(flag)+'</li>').join('')+'</ul></details>':''}<p class="help">${escape(data.note)}</p>`;
       });
     }catch(e){if(current===version)results.textContent='Lookup is unavailable. Enter the whiskey details manually.';}
@@ -564,7 +566,7 @@ const bottleLookup=(()=>{
   const input=$('#lookup'),results=$('#lookup-results'),source=$('#lookup-source'),ref=$('#catalog-reference');
   const fields=$('#bottle-form').elements;
   function dismiss(){
-    revision++;clearTimeout(timer);results.replaceChildren();
+    revision++;clearTimeout(timer);results.replaceChildren();$('#saved-research').hidden=true;
   }
   function reset(){
     dismiss();selected={};source.value='';ref.hidden=true;ref.replaceChildren();
@@ -573,6 +575,7 @@ const bottleLookup=(()=>{
   function pick(b){
     dismiss();
     input.value=b.name;
+    fields.research_id.value='';
     const record={...b,catalog_id:b.id,year:b.release_year};
     if(editing||wishId||fromWish)for(const key of [...identityKeys,'release'])fields[key].value='';
     for(const key of [...identityKeys,'release']){
@@ -598,6 +601,7 @@ const bottleLookup=(()=>{
     try{
       const data=await api('catalog?q='+encodeURIComponent(q)+'&source='+source.value+'&offset='+offset);
       if(token!==revision)return;
+      if(!offset)showSavedResearch(data.savedResearch,false);
       let shown=0;
       function more(){
         const start=shown;
@@ -634,7 +638,7 @@ const bottleLookup=(()=>{
   }
   input.oninput=()=>{
     for(const [key,value] of Object.entries(selected))if(fields[key].value===value)fields[key].value='';
-    fields.catalog_id.value='';selected={};ref.hidden=true;
+    fields.research_id.value='';fields.catalog_id.value='';selected={};ref.hidden=true;
     $('#match-info').textContent='';
     queue();
   };
@@ -869,6 +873,7 @@ function renderWishes(){
       ${list.some(w=>w.member_id===currentUser.member_id)?'':`<button class="secondary" data-copy="${first.id}">♡ Want it too</button>`}</div>
       ${list.map(w=>`<div class="tasting-card"><strong>${escape(owner(w.member_id))}</strong>${w.target==null?'':' · Target '+money(w.target)}
         ${w.details?'<small class="wish-spec">'+escape([w.details.distillery,w.details.proof==null?'':w.details.proof+' proof',w.details.year].filter(Boolean).join(' · '))+'</small>':''}
+        ${w.details?.research_id?'<button type="button" class="secondary" data-profile="'+escape(w.details.research_id)+'">View bottle research</button>':''}
         ${w.note?'<p>'+escape(w.note)+'</p>':''}
         ${w.member_id===currentUser.member_id?`<div class="member-actions"><button class="primary" data-acquire="${w.id}">Add to cabinet</button><button class="secondary" data-edit="${w.id}">Edit pick</button><button class="danger" data-drop="${w.id}">Remove pick</button></div>`:''}</div>`).join('')}</article>`;
   }).join('')||'<p class="empty">'+(query?'No picks match your search.':'Add a wish here or save a bottle from the cabinet or a tasting.')+'</p>';
@@ -929,6 +934,7 @@ $('#members').addEventListener('click',async e=>{
 $('#bottle-form').addEventListener('scan-details',e=>{
   const data=e.detail,form=$('#bottle-form');
   bottleLookup.reset();
+  form.elements.research_id.value='';
   $('#match-info').textContent='Label details applied. Check the proof and release.';
   queueMicrotask(updateBottleInfo);
   if(data.merge){for(const key of ['name','distillery','proof','age_years','size_ml','release','label','expression','year','bourbon_notes'])if(Object.hasOwn(data,key))form.elements[key].value=data[key]??'';if(['name','distillery','proof','age_years','size_ml','release','label','expression','year'].some(key=>Object.hasOwn(data,key)))form.elements.catalog_id.value='';toast('AI label details added. Review your bottle before saving.');return;}

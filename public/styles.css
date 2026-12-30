@@ -450,3 +450,32 @@ body:has(#bottle-dialog[open]){overflow:hidden}
  #bottle-form>.dialog-header{padding-block:3px}
  #bottle-form .bottle-footer{padding-block:5px}
 }
+
+/* Text lookup and source review */
+.ask-line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ask-line button,.saved-match{color:var(--wine);background:#f2e2cd;border:1px solid #e3c9ae;font-weight:600;border-radius:12px;padding:8px 14px;min-height:44px}
+.saved-match{width:100%;margin:4px 0;text-align:left;overflow-wrap:anywhere}
+#research-dialog{max-width:510px;padding:0 20px 12px;overscroll-behavior:contain;max-height:92dvh}
+#research-dialog .dialog-header{position:sticky;top:0;background:var(--paper);z-index:1;margin:0 0 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+#research-title{font-size:26px;margin:0}
+#research-dialog button,#research-dialog summary{min-height:46px}
+#exit-research{min-width:44px}
+#research-query{resize:vertical}
+#run-research{width:100%}
+#research-status{color:var(--wine);font-size:14px;margin:14px 0}
+#research-status.searching::before{content:"✦";display:inline-block;margin-right:8px}
+@media(prefers-reduced-motion:no-preference){#research-status.searching::before{animation:light-pass 1.3s ease infinite}}
+#research-results{overflow-wrap:anywhere}
+#research-results h3{font:27px/1.2 Georgia;margin:8px 0}
+#research-results a{color:#783748;display:inline-block;padding:6px 0}
+#research-results small{color:#76502f;font-size:13px;display:block}
+#research-results b{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+#research-results label,.fact,.research-choice{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);margin:8px 0;font-size:16px;font-weight:400;color:var(--ink);line-height:1.4;white-space:pre-line}
+#research-results label:has(:checked){border-color:#b67b43;background:#fff4dc}
+#research-results label input{appearance:auto;width:22px;height:22px;flex:none;accent-color:var(--wine);margin-top:4px}
+#research-results summary{cursor:pointer;padding:12px 0;font-weight:bold}
+.research-choice{flex-direction:column;gap:4px;text-align:left;width:100%;font-size:14px}
+.research-choice strong{font:22px Georgia}
+.research-actions{position:sticky;bottom:-12px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:var(--paper);display:flex;gap:8px;border-top:1px solid var(--line);margin-top:10px}
+.research-actions button{flex:1;padding:9px 6px}
+@media(max-width:540px){#research-dialog{padding-inline:15px;width:calc(100% - 16px)}}
