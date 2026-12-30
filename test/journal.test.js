@@ -8,7 +8,7 @@ import vm from 'node:vm';
 function harness(){
   const nodes=new Map();
   const get=id=>{
-    if(!nodes.has(id))nodes.set(id,{value:'',children:[],addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
+    if(!nodes.has(id))nodes.set(id,{value:'',children:[],addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
     return nodes.get(id);
   };
   const context=vm.createContext({
@@ -160,4 +160,73 @@ test('home prioritizes the member’s unfinished flight today and keeps upcoming
   assert.match(get('#home-tasting').textContent,/View flight/);
   run('state.events=[];renderHome()');
   assert.match(get('#hero-title').textContent,/Jess/);
+});
+
+test('strength conversion preserves blanks, zero, and fractional proof',()=>{
+  const {run}=harness();
+  assert.equal(run("convertStrength('35',2)"),'70');
+  assert.equal(run("convertStrength('101.1',0.5)"),'50.55');
+  assert.equal(run("convertStrength('50.55',2)"),'101.1');
+  assert.equal(run("convertStrength('',2)"),'');
+  assert.equal(run("convertStrength('0',2)"),'0');
+});
+
+test('cabinet shortcuts reset filters and catalog context respects distinct releases',()=>{
+  const {run,get}=harness();
+  run("currentUser={member_id:1}; render=()=>{}");
+  for(const key of ['#search','#rating-filter','#stars-filter'])get(key).value='old';
+  get('#my-cabinet').onclick();
+  assert.equal(get('#member-filter').value,1);
+  for(const key of ['#search','#rating-filter','#stars-filter'])assert.equal(get(key).value,'');
+  get('#favorites-only').onclick();
+  assert.equal(get('#rating-filter').value,'Favorite');
+  get('#favorites-only').onclick();
+  assert.equal(get('#rating-filter').value,'');
+  run(`
+    state.bottles=[{catalog_id:'first',member_id:1},{catalog_id:'first',member_id:2},{catalog_id:'second',member_id:3}];
+    state.tastings=[{whiskey_name:'Rye',score:8,release:'A'},{whiskey_name:'Rye',score:3,release:'B'}]
+  `);
+  assert.equal(run("matchContext({id:'first',name:'Rye',release:'A'})"),'In your cabinet · 1 other owner · Society 8.0/10 (1)');
+});
+
+test('device drafts survive tab loss, expire, and fall back to tab storage',()=>{
+  const {run,context}=harness();
+  const store=()=>({
+    setItem(k,v){this[k]=v;},getItem(k){return this[k];},removeItem(k){delete this[k];}
+  });
+  context.localStorage=store();context.sessionStorage=store();
+  const key='fb:taste:1:1:1:2:';
+  context.key=key;
+  assert.equal(run("storeDraft(key,{time:Date.now(),data:{notes:'oak'}})"),'device');
+  context.sessionStorage=store();
+  run('clearTasteDrafts(true)');
+  assert.equal(JSON.parse(context.localStorage[key]).data.notes,'oak');
+  run('storeDraft(key,{time:Date.now()-draftLifetime-1});clearTasteDrafts(true)');
+  assert.equal(context.localStorage[key],undefined);
+  context.localStorage.setItem=()=>{throw Error('Quota');};
+  assert.equal(run("storeDraft(key,{time:Date.now()})"),'tab');
+  run('clearTasteDrafts()');
+  assert.equal(context.sessionStorage[key],undefined);
+});
+
+test('background update yields to typing, hidden tabs and newer saves',async()=>{
+  const {run,context}=harness();
+  context.document.querySelector=()=>null;
+  run(`
+    currentUser={id:1};selectedEventId='3';state.revision='one';
+    let calls=0;
+    api=async()=>{calls++;return {unchanged:true}};
+  `);
+  context.document.querySelector=s=>s==='dialog[open]'?{}:{hidden:false};
+  await run('checkFlight()');
+  assert.equal(run('calls'),0);
+  context.document.querySelector=s=>s==='dialog[open]'?null:{hidden:false};
+  context.document.hidden=true;
+  await run('checkFlight()');
+  assert.equal(run('calls'),0);
+  context.document.hidden=false;
+  await run('checkFlight()');
+  assert.equal(run('calls'),1);
+  await run("api=async()=>{state={revision:'saved'};return {revision:'late'}};checkFlight()");
+  assert.equal(run('state.revision'),'saved');
 });

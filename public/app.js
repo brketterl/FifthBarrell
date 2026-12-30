@@ -47,6 +47,8 @@ function render() {
   $('#collection-heading').textContent=member?`${owner(Number(member))}’s cabinet`:'The society’s collection';
   $('#collection-count').textContent=`${bottles.length} bottle${bottles.length===1?'':'s'}`;
   $('#bottles').innerHTML=bottles.map(b=>`<article class="bottle-card" tabindex="0" role="button" aria-label="View ${escape(b.name)}" data-bottle="${b.id}"><div class="bottle-art"><span class="badge">${b.rating==='Favorite'?'☆ ':''}${escape(b.rating||'')}</span>${art(b)}</div>${b.photo?'<div class="cabinet-photo-credit">'+photoCredit(b.photo)+'</div>':''}<div class="card-body"><div class="distillery">${escape(b.distillery||'')}</div><h3>${escape(b.name)}</h3>${starRating(b)}${b.label?'<p class="bottle-meta">Label: '+escape(b.label)+(b.expression?' · '+escape(b.expression):'')+'</p>':''}<div class="bottle-meta">${escape([b.proof==null?'':b.proof+' proof',b.year,b.release].filter(Boolean).join(' · '))}</div><div class="card-rule"></div><div class="card-owner"><span><span class="avatar">${escape(initials(owner(b.member_id)))}</span>${escape(owner(b.member_id))}</span><span>${b.price==null?'—':money(b.price)}</span></div><div class="remaining-line"><span>LEFT IN THE BOTTLE</span><span>${b.remaining}%</span></div>${meter(b.remaining)}</div></article>`).join('');
+  $('#favorites-only').setAttribute('aria-pressed',String(rating==='Favorite'));
+  $('#reset-shelf').hidden=!(rating||stars||q);
   $('#empty').hidden=bottles.length>0;
   $('#empty h2').textContent=state.bottles.length?'No bottles on this shelf.':'A good collection starts with one bottle.';
   $('#empty p').textContent=state.bottles.length?'Try a different member, star rating, preference tag, or search.':'Add your members, then give your first bottle a place on the shelf.';
@@ -67,6 +69,17 @@ function navigate(page){
   }
   window.scrollTo(0,0);
 }
+function showShelf(member){
+  for(const key of ['search','rating-filter','stars-filter'])$('#'+key).value='';
+  $('#member-filter').value=member;
+  render();
+}
+$('#reset-shelf').onclick=()=>showShelf($('#member-filter').value);
+$('#favorites-only').onclick=()=>{
+  const rating=$('#rating-filter');
+  rating.value=rating.value==='Favorite'?'':'Favorite';
+  render();
+};
 function view(members){navigate(members?'members':'cabinet');}
 $('#wishlist-nav').onclick=()=>navigate('wishlist');
 $('#cabinet-nav').onclick=()=>view(false); $('#members-nav').onclick=()=>view(true);
@@ -76,7 +89,33 @@ function memberDialog() { $('#member-form').reset(); $('#member-error').textCont
 $('#add-member').onclick=memberDialog;
 const identityKeys=['distillery','proof','label','expression','year','age_years','size_ml','catalog_id','research_id'];
 let destination='cabinet',wishId=null,fromWish=null,savingBottle=false;
+function matchContext(record){
+  const same=b=>b.catalog_id?String(b.catalog_id)===String(record.id):
+    normalized(b.name||b.whiskey_name)===normalized(record.name)&&normalized(b.release)===normalized(record.release)
+    &&(!record.release_year||String(b.year)===String(record.release_year))
+    &&(!record.proof||!b.proof||Number(record.proof)===Number(b.proof));
+  const owners=new Set(state.bottles.filter(same).map(b=>b.member_id));
+  const notes=state.tastings.filter(t=>!t.blind_label&&same(t));
+  const mine=owners.delete(currentUser.member_id);
+  return [mine?'In your cabinet':'',owners.size?owners.size+' other '+(owners.size===1?'owner':'owners'):'',
+    notes.length?'Society '+meanScore(notes)+'/10 ('+notes.length+')':''].filter(Boolean).join(' · ');
+}
 function normalized(value){return String(value??'').trim().toLowerCase();}
+// Proof remains the only strength sent to the server. Never infer a unit from the number.
+function convertStrength(value,factor){
+  if(value===''||!Number.isFinite(Number(value)))return '';
+  return String(Number((Number(value)*factor).toFixed(8)));
+}
+function syncStrength(kind){
+  $('#'+kind+'-abv').value=convertStrength($('#'+kind+'-form').elements.proof.value,0.5);
+}
+for(const kind of ['bottle','pour']){
+  const form=$('#'+kind+'-form'),abv=$('#'+kind+'-abv');
+  form.addEventListener('input',e=>{
+    if(e.target===abv)form.elements.proof.value=convertStrength(abv.value,2);
+    if(e.target===form.elements.proof)syncStrength(kind);
+  });
+}
 function updateBottleInfo(){
   const f=$('#bottle-form').elements,wish=destination==='wishlist';
   const name=normalized(f.name.value),release=normalized(f.release.value);
@@ -89,7 +128,15 @@ function updateBottleInfo(){
   if(existing&&(wish||mine))warnings.push('Already on your wishlist.');
   if(owned.length&&(mine||!wish))warnings.push(mine?'Already in your cabinet.':'Already in this cabinet.');
   info.hidden=!name||!warnings.length;
-  info.textContent=warnings.join(' ');
+  info.querySelector('span').textContent=warnings.join(' ');
+  const preview=info.querySelector('details');
+  preview.hidden=!owned.length||(!mine&&wish);
+  const ids=owned.map(b=>b.id).join(',');
+  if(preview.dataset.ids!==ids){
+    preview.dataset.ids=ids;preview.open=false;
+    preview.querySelector('div').innerHTML=owned.map(b=>'<p>'+escape([b.name,b.release,b.year,b.proof!=null?b.proof+' proof':'',b.remaining+'% left',b.stars?b.stars+' ★':''].filter(Boolean).join(' · '))+'</p>').join('');
+  }
+  if(!savingBottle&&!editing&&!wish)$('#save-bottle').textContent=owned.length?'Add another bottle':'Save bottle';
   $('#move-choice').hidden=wish||!fromWish||!matches(fromWish)||!mine;
   if($('#move-choice').hidden)$('#move-wish').checked=false;
 }
@@ -135,6 +182,7 @@ function startEntry(mode,item=null,edit=false,move=false){
   updateStarPicker();
   $('#remaining-output').value=f.elements.remaining.value+'%';
   $('#bottle-image summary').textContent=editing&&item.photo?'Cabinet photo · Added':'Cabinet photo';
+  syncStrength('bottle');
   setDestination(mode);
   applyPermissions();
   dialog.showModal();
@@ -196,9 +244,7 @@ $('#bottle-form').onsubmit=async e=>{
       if(wish){navigate('wishlist');}
       else if($('#home-view').hidden){
         view(false);
-        for(const key of ['search','rating-filter','stars-filter'])$('#'+key).value='';
-        $('#member-filter').value=data.member_id;
-        render();
+        showShelf(data.member_id);
       }
     }
     toast(wish?(id?'Wish updated.':'Added to your wishlist.'):id?'Bottle updated.':'Added to the cabinet.');
@@ -208,6 +254,7 @@ $('#bottle-form').onsubmit=async e=>{
   }finally{
     savingBottle=false;form.inert=false;
     button.textContent=wish?'Save wish':'Save bottle';
+    updateBottleInfo();
   }
 };
 function detail(id) {
@@ -226,7 +273,7 @@ function detail(id) {
 $('#bottles').onclick=e=>{ if(e.target.closest('a'))return;const card=e.target.closest('[data-bottle]'); if(card)detail(Number(card.dataset.bottle)); };
 $('#bottles').onkeydown=e=>{ if(e.target.closest('a'))return;if(['Enter',' '].includes(e.key)){ const card=e.target.closest('[data-bottle]'); if(card){e.preventDefault();detail(Number(card.dataset.bottle));} } };
 $('#members').onclick=async e=>{
-  const cabinet=e.target.closest('[data-cabinet]'); if(cabinet){$('#member-filter').value=cabinet.dataset.cabinet;view(false);render();return;}
+  const cabinet=e.target.closest('[data-cabinet]'); if(cabinet){showShelf(cabinet.dataset.cabinet);view(false);return;}
   const remove=e.target.closest('[data-remove-member]'); if(!remove)return;
   const id=Number(remove.dataset.removeMember),count=state.bottles.filter(b=>b.member_id===id).length;
   const tastingCount=state.tastings.filter(t=>t.member_id===id).length;
@@ -295,11 +342,13 @@ function showPourForm(event,reveal=null){
   $('#pour-name-label').textContent=blind?'Sample name *':'Whiskey name *';
   f.querySelector('[type=submit]').textContent=reveal?'Reveal bourbon':blind?'Add sample':'Add pour';
   if(blind)f.elements.whiskey_name.value='Sample '+(state.pours.filter(p=>p.event_id===event.id).length+1);
+  syncStrength('pour');
   $('#pour-error').textContent='';$('#pour-dialog').showModal();
 }
 $('#pour-form').elements.bottle_id.onchange=e=>{
   const b=state.bottles.find(b=>String(b.id)===e.target.value),f=$('#pour-form');pourLookup.reset();f.elements.catalog_id.value=b?.catalog_id??'';
   for(const [key,value] of Object.entries({label:b?.label??'',expression:b?.expression??'',whiskey_name:b?.name??'',distillery:b?.distillery??'',release:b?.year??'',proof:b?.proof??''}))f.elements[key].value=value;
+  syncStrength('pour');
 };
 $('#pour-form').onsubmit=async e=>{
   e.preventDefault();const f=e.target;
@@ -384,15 +433,37 @@ function readTaste(){
   });
   return data;
 }
+const draftLifetime=12*60*60*1000;
+function draftStores(){
+  const stores=[];
+  try{stores.push(localStorage);}catch{}
+  try{stores.push(sessionStorage);}catch{}
+  return stores;
+}
 function removeDraft(){
-  try{sessionStorage.removeItem(tastingContext.key);}catch{}
+  for(const store of draftStores())try{store.removeItem(tastingContext.key);}catch{}
+}
+function storeDraft(key,record){
+  const raw=JSON.stringify(record);
+  for(const store of draftStores()){
+    try{
+      store.setItem(key,raw);
+      try{if(store===sessionStorage)return 'tab';}catch{}
+      return 'device';
+    }catch{}
+  }
+  return null;
 }
 function restoreDraft(){
   const {key,base}=tastingContext;
   try{
-    const draft=JSON.parse(sessionStorage.getItem(key));
+    let draft;
+    for(const store of draftStores())try{
+      const candidate=JSON.parse(store.getItem(key));
+      if(candidate&&(!draft||candidate.time>draft.time))draft=candidate;
+    }catch{}
     if(!draft)return;
-    if(draft.identity!==tastingContext.identity||draft.base!==base||Date.now()-draft.time>12*60*60*1000){removeDraft();return;}
+    if(draft.identity!==tastingContext.identity||draft.base!==base||Date.now()-draft.time>draftLifetime){removeDraft();return;}
     const data=draft.data;
     if(!state.members.some(m=>m.id===Number(data.member_id))||
       (currentUser.role!=='admin'&&Number(data.member_id)!==currentUser.member_id))return;
@@ -413,20 +484,16 @@ tasteForm.addEventListener('input',()=>{
   if(!tastingContext.dirty){
     removeDraft();$('#taste-status').textContent='';$('#draft-info').hidden=true;return;
   }
-  try{
-    sessionStorage.setItem(key,JSON.stringify({base,data,identity:tastingContext.identity,time:Date.now()}));
-    $('#taste-status').textContent='Draft kept in this tab';
-    tastingContext.backedUp=true;
-  }catch{
-    tastingContext.backedUp=false;
-    $('#taste-status').textContent='Save before leaving this screen.';
-  }
+  const scope=storeDraft(key,{base,data,identity:tastingContext.identity,time:Date.now()});
+  tastingContext.backedUp=!!scope;
+  $('#taste-status').textContent=scope==='device'?'Draft on this device · 12 hours':
+    scope==='tab'?'Draft kept in this tab':'Save before leaving this screen.';
 });
 function closeTaste(){
   if(tastingContext.saving)return;
   if(tastingContext.dirty&&!tastingContext.backedUp&&!confirm('Discard unsaved changes?'))return;
   tasteDialog.close();
-  if(tastingContext.dirty&&tastingContext.backedUp)toast('Draft kept. Reopen this pour in this tab to continue.');
+  if(tastingContext.dirty&&tastingContext.backedUp)toast('Draft kept. Reopen this pour to continue.');
 }
 tasteDialog.addEventListener('cancel',e=>{e.preventDefault();closeTaste();});
 $('#close-taste').onclick=closeTaste;
@@ -437,9 +504,14 @@ $('#discard-draft').onclick=()=>{
   tasteDialog.close();
   taste(pour,existing);
 };
-function clearTasteDrafts(){
-  try{
-    for(const key of Object.keys(sessionStorage))if(key.startsWith('fb:taste:'))sessionStorage.removeItem(key);
+function clearTasteDrafts(expiredOnly=false){
+  for(const store of draftStores())try{
+    for(const key of Object.keys(store)){
+      if(!key.startsWith('fb:taste:'))continue;
+      let time;
+      try{time=JSON.parse(store.getItem(key))?.time;}catch{}
+      if(!expiredOnly||!Number.isFinite(time)||Date.now()-time>draftLifetime)store.removeItem(key);
+    }
   }catch{}
 }
 
@@ -456,7 +528,7 @@ function taste(pour,existing=null) {
   const flight=pour?state.pours.filter(p=>p.event_id===pour.event_id):[];
   const position=flight.findIndex(p=>p.id===pour?.id);
   $('#tasting-title').textContent=(existing?'Edit tasting':'Taste this pour')+(position<0?'':' · '+(position+1)+' of '+flight.length);
-  tastingContext.key=['fb:taste',currentUser.member_id,pour?.event_id,pour?.id,existing?.id].join(':');
+  tastingContext.key=['fb:taste',currentUser.id,currentUser.member_id,pour?.event_id,pour?.id,existing?.id].join(':');
   tastingContext.identity=JSON.stringify(identity.blind_label?['blind',identity.blind_label]:['open',identity.whiskey_name,identity.release]);
   tastingContext.base=JSON.stringify(readTaste());
   $('#draft-info').hidden=true;
@@ -592,7 +664,7 @@ const bottleLookup=(()=>{
       ${(b.prices||[]).map(p=>'<p>'+safeSourceLink(p.url,p.source||'Retail reference')+' · '+money(p.amount_usd)+' · '+escape([p.state,p.retrieved,p.note].filter(Boolean).join(' · '))+'</p>').join('')}
       ${(b.flags||[]).map(flag=>'<p>'+escape(flag)+'</p>').join('')}`;
     $('#match-info').textContent=[b.distillery,b.proof!=null?b.proof+' proof':'',b.release,'Check against the label'].filter(Boolean).join(' · ');
-    input.blur();updateBottleInfo();
+    syncStrength('bottle');input.blur();updateBottleInfo();
     $('#bottle-form .bottle-scroll').scrollTop=0;
   }
   async function search(token,offset=0){
@@ -612,6 +684,8 @@ const bottleLookup=(()=>{
           button.type='button';button.className='lookup-result';
           const facts=[b.release,b.proof!=null?b.proof+' proof':'',b.release_year_text,b.selection,b.barrel,b.distillery||b.supplier];
           button.innerHTML='<strong>'+escape(b.name)+'</strong><small>'+escape(facts.filter(Boolean).join(' · ')||b.source)+'</small>';
+          const context=matchContext(b);
+          if(context)button.innerHTML+='<small class="match-context">'+escape(context)+'</small>';
           button.onclick=()=>pick(b);results.append(button);
         }
         if(shown<data.results.length||data.next_offset!=null){
@@ -626,6 +700,13 @@ const bottleLookup=(()=>{
         results.querySelector('button').onclick=()=>{dismiss();input.blur();};
       }
       more();
+      if(!offset&&!data.results.length&&q.length>=3){
+        const suggest=document.createElement('button');
+        suggest.type='button';suggest.className='secondary ai-suggestion';
+        suggest.textContent='✦ Find this bottle with AI';
+        suggest.onclick=()=>$('#ask-bottle').click();
+        results.append(suggest);
+      }
     }catch{
       if(token===revision)results.textContent='Search unavailable. You can still save the name you typed.';
     }
@@ -640,7 +721,7 @@ const bottleLookup=(()=>{
     for(const [key,value] of Object.entries(selected))if(fields[key].value===value)fields[key].value='';
     fields.research_id.value='';fields.catalog_id.value='';selected={};ref.hidden=true;
     $('#match-info').textContent='';
-    queue();
+    syncStrength('bottle');queue();
   };
   input.onkeydown=e=>{
     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();dismiss();search(revision);input.blur();}
@@ -653,6 +734,7 @@ const bottleLookup=(()=>{
 })();
 const pourLookup=catalogLookup('#pour-lookup','#pour-lookup-results','#pour-catalog-reference',b=>{
   const f=$('#pour-form');f.elements.bottle_id.value='';for(const [key,value] of Object.entries({whiskey_name:b.name,distillery:b.distillery,proof:b.proof,catalog_id:b.id,label:b.label??'',expression:b.expression??''}))f.elements[key].value=value??'';
+  syncStrength('pour');
   if(b.release)f.elements.release.value=b.release;
   toast('Catalog whiskey selected. Confirm the batch and proof for this pour.');
 });
@@ -661,7 +743,7 @@ initialize().catch(e=>{ $('#empty').hidden=false; $('#empty h2').textContent='Th
 function home(){navigate('home');}
 $('#home-nav').onclick=home;
 
-$('#my-cabinet').onclick=()=>{view(false);$('#member-filter').value=currentUser?.member_id??'';render();};
+$('#my-cabinet').onclick=()=>{showShelf(currentUser?.member_id??'');view(false);};
 $('#home-bottle').onclick=()=>bottleDialog();
 $('#home-host').onclick=()=>{$('#events-nav').click();$('#add-event').click();};
 $('#home-journal').onclick=()=>{navigate('events');$('#journal-search').value='';$('#taster-filter').value=currentUser.member_id;showPanel('journal');};
@@ -752,6 +834,8 @@ function showPanel(panel){
   $('#results-panel').hidden=panel!=='results';
   $('#journal-panel').hidden=panel!=='journal';
   $('#flight-tools').hidden=panel==='journal';
+  $('#flight-sync').hidden=panel==='journal'||!selectedEventId;
+  $('#flight-sync').textContent='Checks for updates every 15 seconds';
   $('#events-view .intro').textContent={
     flight:'Score each pour at your own pace. Add details whenever you like.',
     results:'See how the group rated each pour.',
@@ -763,13 +847,54 @@ function showPanel(panel){
 }
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>showPanel(b.dataset.panel));
 $('#refresh-flight').onclick=async()=>{try{await refresh();toast('Flight updated.');}catch(e){toast(e.message);}};
+// Recheck the screen and the original state after the request. A save, a new
+// dialog or a change of flight takes precedence over an in-flight response.
+let checkingFlight=false;
+function watchingFlight(){
+  return currentUser&&selectedEventId&&!document.hidden&&!$('#events-view').hidden&&
+    tastingPanel!=='journal'&&!document.querySelector('dialog[open]');
+}
+async function checkFlight(){
+  if(checkingFlight||!watchingFlight())return;
+  const before=state,eventId=selectedEventId;
+  checkingFlight=true;
+  try{
+    const next=await api('state?since='+encodeURIComponent(before.revision)+'&account='+currentUser.id);
+    if(!watchingFlight()||before!==state||eventId!==selectedEventId)return;
+    $('#flight-sync').textContent='Checks for updates every 15 seconds';
+    if(next.unchanged)return;
+    const panel=$('#results-panel');
+    const open=[...panel.querySelectorAll('details[open][data-expand]')].map(d=>d.dataset.expand);
+    const tableX=panel.querySelector('.comparison-scroll')?.scrollLeft;
+    const active=document.activeElement||document.body;
+    const focused=active.closest?.('[data-expand]')?.dataset.expand;
+    const action=['data-taste-pour','data-edit-tasting','data-remove-tasting','data-wish-pour'].find(k=>active.hasAttribute(k));
+    const selector=action?'['+action+'="'+active.getAttribute(action)+'"]':focused?'[data-expand="'+focused+'"] > summary':null;
+    const top=selector?active.getBoundingClientRect().top:null;
+    state=next;
+    currentUser.role=state.members.find(m=>m.id===currentUser.member_id)?.role||'member';
+    render();renderHome();renderWishes();renderEvents();
+    if(eventId!==selectedEventId)return;
+    for(const el of panel.querySelectorAll('details[data-expand]'))el.open=open.includes(el.dataset.expand);
+    const table=panel.querySelector('.comparison-scroll');
+    if(table&&tableX)table.scrollLeft=tableX;
+    if(selector){
+      const target=$('#events-view').querySelector(selector);
+      if(target){target.focus({preventScroll:true});window.scrollBy(0,target.getBoundingClientRect().top-top);}
+    }
+  }catch{
+    if(watchingFlight()&&before===state)$('#flight-sync').textContent='Couldn’t update. Retrying automatically.';
+  }finally{checkingFlight=false;}
+}
+window.setInterval?.(checkFlight,15000);
+document.addEventListener('visibilitychange',checkFlight);
 $('#journal-search').oninput=renderJournal;
 
-function writtenNote(value){
+function writtenNote(value,id){
   if(!value)return '';
   const chars=Array.from(value);
   const text='<p class="journal-notes">'+escape(value)+'</p>';
-  return chars.length<=160?text:'<details><summary>'+escape(chars.slice(0,140).join(''))+'… Read full note</summary>'+text+'</details>';
+  return chars.length<=160?text:'<details data-expand="text-'+id+'"><summary>'+escape(chars.slice(0,140).join(''))+'… Read full note</summary>'+text+'</details>';
 }
 function noteBody(t){
   const stages=Object.keys(state.tastingStages).map(stage=>{
@@ -781,8 +906,8 @@ function noteBody(t){
   return `<article class="tasting-card" data-note="${t.id}">
     <div class="line"><strong>${escape(owner(t.member_id))}</strong><b>${t.score}/10</b></div>
     <small>${escape(t.tasted_on)}${t.setting?' · '+escape(t.setting):''}</small>
-    ${writtenNote(t.notes)}
-    ${stages?'<details><summary>Flavor details</summary>'+stages+'</details>':''}
+    ${writtenNote(t.notes,t.id)}
+    ${stages?'<details data-expand="note-'+t.id+'"><summary>Flavor details</summary>'+stages+'</details>':''}
     ${canEdit?`<div class="member-actions"><button class="secondary" data-edit-tasting="${t.id}">Edit tasting</button><button class="danger" data-remove-tasting="${t.id}">Remove tasting</button></div>`:''}
   </article>`;
 }
@@ -848,10 +973,10 @@ function renderResults(){
     <p class="help">Society average out of 10. Expand a pour for individual scores and notes.</p>
     ${pours.map(p=>{
       const list=byPour.get(p.id),mine=list.find(t=>t.member_id===currentUser.member_id);
-      return `<details class="group"><summary>${escape(p.whiskey_name)} <small>${meanScore(list)} avg · ${list.length} tasted${mine?' · You '+mine.score+'/10':''}</small>${commonFlavors(list)}</summary>
+      return `<details class="group" data-expand="pour-${p.id}"><summary>${escape(p.whiskey_name)} <small>${meanScore(list)} avg · ${list.length} tasted${mine?' · You '+mine.score+'/10':''}</small>${commonFlavors(list)}</summary>
         ${wishButton(p)}${list.map(noteBody).join('')||'<p>No scores yet.</p>'}</details>`;
     }).join('')}
-    <details class="group"><summary>Compare scores &amp; flavor intensities</summary>${comparison(pours,notes)}</details>`:'<p class="empty">Results appear here after the first score.</p>';
+    <details class="group" data-expand="compare"><summary>Compare scores &amp; flavor intensities</summary>${comparison(pours,notes)}</details>`:'<p class="empty">Results appear here after the first score.</p>';
 }
 function wishButton(p){
   if(!p||p.blind_label&&!p.revealed)return '';
@@ -894,6 +1019,7 @@ $('#events-view').addEventListener('click',e=>{
 });
 
 async function initialize(){
+ clearTasteDrafts(true);
  const session=await api('auth/session');currentUser=session.user;inviteToken=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
  if(!currentUser){authMode=session.setup?'setup':inviteToken?'join':'login';$('#auth-title').textContent=authMode==='setup'?'Welcome to the society.':authMode==='join'?'Your seat is waiting.':'Welcome back.';$('#auth-copy').textContent=authMode==='setup'?'Create the first administrator account. Set this up before sharing the app.':authMode==='join'?'Create your personal sign-in with a password of your choice.':'Sign in to your cabinet, tasting notes, and society gatherings.';$('#auth-name').hidden=authMode!=='setup';$('#auth-profile').hidden=authMode!=='setup';if(authMode==='setup'){const existing=await api('state');$('#auth-form').elements.member_id.innerHTML='<option value="">Create a new profile</option>'+existing.members.map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('');}$('#auth-form').querySelector('[type=submit]').textContent=authMode==='login'?'Sign in':'Create my account';$('#auth-dialog').showModal();return;}
  await refresh();
@@ -936,7 +1062,7 @@ $('#bottle-form').addEventListener('scan-details',e=>{
   bottleLookup.reset();
   form.elements.research_id.value='';
   $('#match-info').textContent='Label details applied. Check the proof and release.';
-  queueMicrotask(updateBottleInfo);
+  queueMicrotask(()=>{syncStrength('bottle');updateBottleInfo();});
   if(data.merge){for(const key of ['name','distillery','proof','age_years','size_ml','release','label','expression','year','bourbon_notes'])if(Object.hasOwn(data,key))form.elements[key].value=data[key]??'';if(['name','distillery','proof','age_years','size_ml','release','label','expression','year'].some(key=>Object.hasOwn(data,key)))form.elements.catalog_id.value='';toast('AI label details added. Review your bottle before saving.');return;}
   for(const key of ['catalog_id','name','distillery','proof','age_years','size_ml','release','label','expression'])form.elements[key].value=data[key]??'';
   form.elements.year.value=data.release_year??'';

@@ -1,0 +1,84 @@
+import {test,expect} from '@playwright/test';
+import http from 'node:http';
+import {createApp} from '../server.js';
+
+test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({page,context})=>{
+  const app=createApp(':memory:'),server=http.createServer(app.handler);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  const errors=[];
+  context.on('weberror',e=>errors.push(e.error().message));
+  async function post(path,data){
+    const result=await context.request.post(base+'/api/'+path,{data});
+    expect(result.ok()).toBeTruthy();
+    return result.json();
+  }
+  try{
+    await post('auth/setup',{name:'Host',email:'mobile@example.com',password:'test'});
+    const guest=await post('members',{name:'Jordan'});
+    const flight=await post('events',{name:'December',event_date:'2026-12-01',tasting_mode:'open'});
+    const pour=await post('events/'+flight.id+'/pours',{whiskey_name:'Rye'});
+    await page.goto(base);
+    await page.click('#home-bottle');
+    await page.fill('#lookup','Unique house blend test xyz');
+    await expect(page.locator('.ai-suggestion')).toBeVisible();
+    await page.click('.ai-suggestion');
+    await expect(page.locator('#research-query')).toHaveValue('Unique house blend test xyz');
+    await page.click('#exit-research');
+    await page.fill('#bottle-abv','35');
+    await expect(page.locator('#bottle-form [name=proof]')).toHaveValue('70');
+    await page.fill('#bottle-form [name=proof]','101.1');
+    await expect(page.locator('#bottle-abv')).toHaveValue('50.55');
+    for(const width of [320,375,390,430]){
+      await page.setViewportSize({width,height:width===320?568:844});
+      await expect.poll(()=>page.evaluate(()=>{
+        const panel=document.querySelector('.bottle-scroll');
+        const save=document.querySelector('#save-bottle').getBoundingClientRect();
+        return panel.scrollWidth<=panel.clientWidth+1&&save.bottom<=innerHeight+1&&save.height>=44;
+      })).toBeTruthy();
+    }
+    await page.click('#dest-wishlist');
+    await page.click('#save-bottle');
+    await page.click('[data-acquire]');
+    await expect(page.locator('#bottle-abv')).toHaveValue('50.55');
+    await page.check('#move-wish');
+    await page.click('#save-bottle');
+    await page.click('#favorites-only');
+    await expect(page.locator('#bottles .bottle-card')).toHaveCount(0);
+    await page.fill('#search','zzz');
+    await page.click('#home-nav');
+    await page.click('#my-cabinet');
+    await expect(page.locator('#bottles .bottle-card')).toHaveCount(1);
+    await page.click('#home-nav');
+    await page.click('#home-bottle');
+    await page.fill('#lookup','Unique house blend test xyz');
+    await page.click('#duplicate-info summary');
+    await expect(page.locator('#duplicate-info')).toContainText('101.1 proof');
+    await expect(page.locator('#save-bottle')).toHaveText('Add another bottle');
+    await page.locator('#bottle-form .close').first().click();
+    await page.click('#events-nav');
+    await page.click('#resume-flight');
+    await page.fill('#quick-note','Oak');
+    await page.fill('#taste-score','8');
+    const next=await context.newPage();
+    await page.close();
+    await next.goto(base);
+    await next.click('#events-nav');
+    await next.click('#resume-flight');
+    await expect(next.locator('#quick-note')).toHaveValue('Oak');
+    await next.click('#save-taste');
+    await next.click('[data-panel=results]');
+    const summary=next.locator('#results-panel .group > summary').first();
+    await summary.click();
+    await post('tastings',{member_id:guest.id,event_pour_id:pour.id,whiskey_name:'Rye',tasted_on:'2026-12-01',score:6,flavors:{}});
+    await next.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await expect(summary).toContainText('7.0 avg');
+    await expect(next.locator('#results-panel .group').first()).toHaveAttribute('open','');
+    expect(errors).toEqual([]);
+    await next.close();
+  }finally{
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+    app.close();
+  }
+});

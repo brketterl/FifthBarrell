@@ -130,6 +130,7 @@ const researchDialog=(()=>{
       if(!same||Object.hasOwn(data,'release'))target.catalog_id.value='';
       target[nameKey()].value=f.name.value;
       for(const [k,v] of Object.entries(data))target[k].value=v;
+      syncStrength(pour?'pour':'bottle');
       if(!pour){
         target.research_id.value=match.id;
         $('#match-info').textContent='Research attached. Check the name, proof and batch before saving.';

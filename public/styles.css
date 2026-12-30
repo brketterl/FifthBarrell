@@ -480,3 +480,18 @@ body:has(#bottle-dialog[open]){overflow:hidden}
 .research-actions{position:sticky;bottom:-12px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:var(--paper);display:flex;gap:8px;border-top:1px solid var(--line);margin-top:10px}
 .research-actions button{flex:1;padding:9px 6px}
 @media(max-width:540px){#research-dialog{padding-inline:15px;width:calc(100% - 16px)}}
+
+/* Cabinet shortcuts and compact strength inputs */
+#shelf-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#shelf-tools button{min-height:44px;padding:8px 16px;background:var(--panel);color:var(--wine);border:1px solid var(--line);border-radius:24px;font-weight:600}
+#shelf-tools button[aria-pressed=true],#lookup-results .ai-suggestion{background:var(--wine);color:#fff8eb}
+#lookup-results .ai-suggestion{width:100%;min-height:46px;margin:6px 0}
+#lookup-results .lookup-result .match-context{color:var(--wine);font-weight:600}
+#duplicate-info details{margin:6px 0 0}
+#duplicate-info summary{min-height:44px}
+#duplicate-info p{margin:0 0 6px}
+#flight-sync{margin:0 0 14px;font-size:13px;color:var(--muted)}
+#bottle-form .basics label,#pour-identity-fields label{min-width:0}
+#bottle-form .basics input,#pour-identity-fields input{font-size:16px;width:100%;min-height:44px}
+#bottle-form .basics .wide{grid-column:1/-1}
+#bottle-form :focus-visible,#shelf-tools :focus-visible,#flight-tools :focus-visible{outline:3px solid #a26025;outline-offset:2px}

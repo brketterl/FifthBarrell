@@ -1,0 +1,23 @@
+name: Mobile regression checks
+on:
+  push:
+    branches: [staging]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Check phone layouts and member workflows with isolated test data
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npx playwright test --project=mobile e2e/mobile-release.spec.js e2e/events.spec.js e2e/photos.spec.js

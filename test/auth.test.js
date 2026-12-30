@@ -8,9 +8,18 @@ test('accounts, invitations, sessions, and member/host permissions',async()=>{
  try{
  const admin=await request('auth/setup','POST',{name:'Host',email:'host@example.com',password:'a secure host password'});assert.equal(admin.status,201);assert.match(admin.cookie,/fb_session=/);
  assert.equal((await request('state')).status,401);assert.equal((await request('auth/setup','POST',{email:'x@example.com',password:'another password'})).status,403);
+ const snapshot=(await request('state','GET',null,admin.cookie)).data;
+ const account=(await request('auth/session','GET',null,admin.cookie)).data.user.id;
+ const watch='state?since='+snapshot.revision+'&account='+account;
+ assert.deepEqual((await request(watch,'GET',null,admin.cookie)).data,{unchanged:true});
+ assert.equal((await request(watch)).status,401);
  const member=(await request('members','POST',{name:'Taster'},admin.cookie)).data;
+ const changed=(await request(watch,'GET',null,admin.cookie)).data;
+ assert.notEqual(changed.revision,snapshot.revision);
+ assert.ok(changed.members.some(m=>m.id===member.id));
  const invite=(await request('auth/invite','POST',{member_id:member.id},admin.cookie)).data;
  const taster=await request('auth/join','POST',{email:'taster@example.com',password:'a secure member password',token:invite.url.split('=')[1]});assert.equal(taster.status,201);
+ assert.equal((await request(watch,'GET',null,taster.cookie)).status,403);
  assert.equal((await request('auth/join','POST',{email:'again@example.com',password:'a secure member password',token:invite.url.split('=')[1]})).status,400);
  assert.equal((await request('members','POST',{name:'Intruder'},taster.cookie)).status,403);
  const b={name:'Bourbon',member_id:member.id,rating:'Favorite',remaining:100};

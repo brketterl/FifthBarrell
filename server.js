@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
 import { setupAuth } from './auth.js';
 import { requestSecurity } from './request-security.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -25,6 +25,9 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
   const expectedAuth=accessPassword?digest(`society:${accessPassword}`):null;
   if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
+  // SQLite counts writes on this connection. data_version tracks other connections.
+  const instance=randomUUID();
+  const changes=db.prepare('SELECT total_changes() AS writes, data_version AS external FROM pragma_data_version');
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS members (id INTEGER PRIMARY KEY, name TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS bottles (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
@@ -196,7 +199,15 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           return send(res,201,{id:Number(saved.lastInsertRowid)});
         }
       }
-      if (url.pathname==='/api/state' && req.method==='GET') return send(res,200,{wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
+      if (url.pathname==='/api/state' && req.method==='GET') {
+        const {writes,external}=changes.get();
+        const revision=instance+'-'+writes+'-'+external;
+        if(url.searchParams.has('since')){
+          if(!user||String(user.id)!==url.searchParams.get('account'))return send(res,403,{error:'Session changed.'});
+          if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
+        }
+        return send(res,200,{revision,wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
+      }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
       const eventPours=url.pathname.match(/^\/api\/events\/(\d+)\/pours$/);
