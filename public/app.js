@@ -1065,19 +1065,22 @@ function wishButton(p){
   if(!p||p.blind_label&&!p.revealed)return '';
   return `<button class="secondary" data-wish-pour="${p.id}">♡ Add to wishlist</button>`;
 }
+function wishKey(w){
+  return JSON.stringify([normalized(w.name),normalized(w.release)]);
+}
 function renderWishes(){
   const query=$('#wish-search').value.trim().toLowerCase(),mine=$('#wish-filter').value;
   const groups=new Map();
   for(const w of state.wishes||[]){
     if(mine&&w.member_id!==currentUser.member_id)continue;
     if(![w.name,w.release,w.details?.distillery,w.details?.expression,owner(w.member_id),w.note].join(' ').toLowerCase().includes(query))continue;
-    const key=JSON.stringify([w.name,w.release]).toLowerCase();
+    const key=wishKey(w);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(w);
   }
   $('#wishes').innerHTML=[...groups.values()].map(list=>{
     const first=list[0];
-    return `<article class="group"><div class="line"><h3>${escape(first.name)} ${escape(first.release)}</h3>
+    return `<article class="group" tabindex="-1" data-wish-group="${first.id}"><div class="line"><h3>${escape(first.name)} ${escape(first.release)}</h3>
       ${list.some(w=>w.member_id===currentUser.member_id)?'':`<button class="secondary" data-copy="${first.id}">♡ Want it too</button>`}</div>
       ${list.map(w=>`<div class="tasting-card"><strong>${escape(owner(w.member_id))}</strong>${w.target==null?'':' · Target '+money(w.target)}
         ${w.details?'<small class="wish-spec">'+escape([w.details.distillery,w.details.proof==null?'':w.details.proof+' proof',w.details.year].filter(Boolean).join(' · '))+'</small>':''}

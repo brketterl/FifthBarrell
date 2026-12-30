@@ -656,3 +656,33 @@ button.stock-row b::after{content:" ›";font-size:17px}
  .stock-fill{transform-origin:center bottom;transform-box:fill-box;animation:stock-rise .7s ease-out}
  @keyframes stock-rise{from{transform:scaleY(0)}}
 }
+
+/* Society insights */
+#home-insights{flex:none;font-size:14px}
+#home-view .shelf-title{flex-wrap:wrap}
+#wish-insights{margin-bottom:14px}
+#society-dialog{width:min(510px,calc(100% - 24px));max-width:none;max-height:92dvh;overscroll-behavior:contain;color:var(--ink);padding:0 18px max(20px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+#society-dialog button,#society-dialog summary{min-height:46px}
+#society-dialog .close{min-width:44px;font-size:26px;color:var(--wine)}
+#society-preview{width:100%;margin-bottom:12px;color:var(--wine)}
+#society-body section{margin-top:22px;scroll-margin-top:70px}
+#society-body section h3{margin:0;font:24px/1.15 Georgia,serif;letter-spacing:-.03em}
+#society-body section p{font-size:14px;color:var(--muted);margin:6px 0 10px}
+#society-body summary{padding:12px 0;cursor:pointer;color:var(--wine);font-weight:600}
+.society-row,#society-body .society-pick summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:13px 0;border:0;border-top:1px solid var(--line);color:var(--ink);font-size:15px;text-align:left;background:transparent;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.society-row span{font-weight:600}
+.society-row small{display:block;margin-top:4px;font-weight:400;font-size:13px;color:var(--muted)}
+.society-row b,.society-pick b{font-size:14px;color:var(--wine);font-variant-numeric:tabular-nums}
+button.society-row b::after{content:" ›";font-size:18px}
+.society-row svg{grid-column:1/-1;width:100%;height:6px;overflow:hidden;border-radius:6px}
+.society-pick summary::-webkit-details-marker{display:none}
+.society-pick b::after{content:" +";font-size:17px}
+.society-pick[open] b::after{content:" −"}
+#society-body .society-pick p{color:var(--ink);margin-top:0}
+.society-pick button{margin-bottom:12px;width:100%}
+#wishes [data-wish-group]:focus{outline:3px solid #9d6026;outline-offset:3px}
+@media(max-width:365px){
+ #society-dialog{padding-inline:12px}
+ #home-insights{font-size:13px}
+ #society-dialog .recap-top{gap:8px}
+}

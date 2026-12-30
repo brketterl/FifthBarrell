@@ -19,6 +19,7 @@ function harness(){
   run(readFileSync(new URL('../public/app.js',import.meta.url),'utf8'));
 
   run(readFileSync(new URL('../public/palate.js',import.meta.url),'utf8'));
+  run(readFileSync(new URL('../public/society.js',import.meta.url),'utf8'));
   return {get,run,context};
 }
 test('flight, results and searchable journal handle a large tasting',()=>{
@@ -415,4 +416,71 @@ test('cabinet preview is read only, resets on reopen and never mixes with live r
   get('#storage-dialog').close=()=>{};
   get('#storage-body').onclick({target:{closest:()=>({dataset:{stock:'7'}})}});
   assert.equal(run('state.opened'),7);
+});
+
+test('society ranking keeps separate flights, ties, blind identities and one score per member',()=>{
+  const {run}=harness();
+  run(`
+    const source=sampleSociety();
+    source.pours[1].whiskey_name='Secret';
+    source.pours[1].blind_label='Glass B';
+    source.pours[1].revealed=0;
+    source.pours[2].whiskey_name=source.pours[0].whiskey_name;
+    source.tastings=source.tastings.filter(t=>t.event_pour_id!==4);
+    source.tastings.push({event_pour_id:4,member_id:3,score:10},{event_pour_id:4,member_id:3,score:10},
+      {event_pour_id:null,member_id:5,score:10});
+    source.tastings.filter(t=>t.event_pour_id===3).forEach(t=>t.score=8);
+    const report=societyReport(source);
+  `);
+  assert.equal(run('report.ranked.length'),3);
+  assert.equal(run('report.tasters'),3);
+  assert.equal(run('report.history[0].event.id'),3);
+  assert.equal(run('report.history[0].avg'),8.5);
+  assert.equal(run('report.history[0].count'),4);
+  assert.equal(run('report.ranked.filter(r=>r.name==="Copper Lane Rye").length'),2);
+  const html=run('societyCard(report,false)');
+  assert.match(html,/Tied for first/);
+  assert.match(html,/Glass B/);
+  assert.doesNotMatch(html,/Secret|data-report-pour="4"/);
+  assert.match(html,/data-report-event="2" data-report-pour="2"/);
+});
+
+test('most wanted counts each member once per release and escapes labels',()=>{
+  const {run}=harness();
+  run(`
+    const sample=sampleSociety();
+    sample.members[0].name='<Alex>';
+    sample.wishes=[
+      {id:21,name:'<Reserve>',member_id:1,release:'A'},
+      {id:22,name:'<reserve>',member_id:1,release:'a'},
+      {id:23,name:'<Reserve>',member_id:2,release:'A'},
+      {id:24,name:'<Reserve>',member_id:2,release:'B'}
+    ];
+    const picks=societyReport(sample);
+  `);
+  assert.equal(run('picks.wanted.length'),2);
+  assert.equal(run('picks.wanted[0].by.size'),2);
+  const html=run('societyCard(picks,false)');
+  assert.match(html,/&lt;Reserve&gt; · A/);
+  assert.match(html,/&lt;Alex&gt; · Morgan/);
+  assert.match(html,/data-report-wish="21"/);
+  assert.doesNotMatch(html,/<Reserve>|<Alex>/);
+});
+
+test('society preview is isolated and links only open real content',()=>{
+  const {run,get}=harness();
+  get('#society-dialog').showModal=()=>{};
+  get('#society-dialog').close=()=>{};
+  get('#home-insights').onclick();
+  assert.match(get('#society-body').innerHTML,/0 scored flights/);
+  get('#society-preview').onclick();
+  assert.match(get('#society-body').innerHTML,/Winter flight/);
+  assert.doesNotMatch(get('#society-body').innerHTML,/data-report-/);
+  assert.equal(run('state.events.length'),0);
+  get('#home-insights').onclick();
+  assert.doesNotMatch(get('#society-body').innerHTML,/Winter flight/);
+  run("openFlight=id=>state.chosen=id;showPanel=panel=>state.panel=panel");
+  get('#society-body').onclick({target:{closest:()=>({dataset:{reportEvent:'9'}})}});
+  assert.equal(run('state.chosen'),9);
+  assert.equal(run('state.panel'),'results');
 });

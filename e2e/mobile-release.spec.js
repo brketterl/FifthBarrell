@@ -19,6 +19,16 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     const flight=await post('events',{name:'December',event_date:'2026-12-01',tasting_mode:'open'});
     const pour=await post('events/'+flight.id+'/pours',{whiskey_name:'Rye'});
     await page.goto(base);
+    await page.click('#home-insights');
+    await page.click('#society-preview');
+    await expect(page.locator('#society-title')).toHaveText('Sample insights');
+    await page.locator('#society-wanted summary').first().click();
+    await expect(page.locator('#society-wanted details[open]')).toContainText('Alex');
+    for(const width of [320,375,390,430]){
+      await page.setViewportSize({width,height:width===320?568:844});
+      await expect.poll(()=>page.locator('#society-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.querySelector('.close').getBoundingClientRect().bottom<=innerHeight)).toBeTruthy();
+    }
+    await page.click('#society-dialog .close');
     await page.click('#cabinet-nav');
     await page.click('#cabinet-insights');
     await page.click('#storage-sample');
@@ -51,6 +61,10 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     }
     await page.click('#dest-wishlist');
     await page.click('#save-bottle');
+    await page.click('#wish-insights');
+    await page.locator('#society-wanted summary').first().click();
+    await page.click('[data-report-wish]');
+    await expect(page.locator('#wishes [data-wish-group]')).toBeFocused();
     await page.click('[data-acquire]');
     await expect(page.locator('#bottle-abv')).toHaveValue('50.55');
     await page.check('#move-wish');
@@ -104,6 +118,11 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await expect(summary).toContainText('7.0 avg');
     await expect(next.locator('.recap h3')).toHaveText('Rye');
     await expect(next.locator('.recap .eyebrow')).toHaveText('Your score');
+    await expect(next.locator('#results-panel .group').first()).toHaveAttribute('open','');
+    await next.click('#home-nav');
+    await next.click('#home-insights');
+    await expect(next.locator('#society-body .recap')).toContainText('7.0');
+    await next.click('[data-report-pour]');
     await expect(next.locator('#results-panel .group').first()).toHaveAttribute('open','');
     await next.click('#home-nav');
     await next.click('#home-palate');
