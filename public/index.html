@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#182d28"><title>Fifth Barrel Society · The Cabinet</title><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><meta name="theme-color" content="#182d28"><title>Fifth Barrel Society · The Cabinet</title><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script></head>
 <body>
 <aside class="sidebar"><a class="brand" href="/" aria-label="Fifth Barrel Society home"><img class="brand-logo" src="/logo.svg" alt="The Fifth Barrel"><small class="society-word">SOCIETY</small></a><div class="sidebar-label">YOUR SOCIETY</div><button class="nav active" id="home-nav"><span>⌂</span> Home</button><button class="nav" id="cabinet-nav"><span>▦</span> Cabinet</button><button class="nav" id="members-nav"><span>♧</span> Members</button><button class="nav" id="events-nav"><span>◇</span> Tastings</button><button class="nav" id="wishlist-nav"><span>♡</span> Wishlist</button><div class="sidebar-bottom"><img class="seal" src="/logo.svg" alt=""><p>Good whiskey.<br>Better company.</p><small>A CABINET WORTH SHARING.</small></div></aside>
 <main><header><span>THE FIFTH BARREL SOCIETY</span><span id="account-label"></span><button class="secondary" id="my-profile" hidden>My profile</button><button class="secondary" id="sign-out" hidden>Sign out</button></header>
@@ -42,12 +42,36 @@
 <label>Note<textarea name="note" maxlength="500" rows="2" placeholder="Where to look, or what makes this one special"></textarea></label>
 <p id="wish-error" role="alert" class="form-error"></p>
 <div class="dialog-actions"><button class="secondary close" type="button">Cancel</button><button class="primary" type="submit">Save wish</button></div></form></dialog>
-<dialog id="tasting-dialog"><form id="tasting-form"><div class="dialog-header"><div><div class="eyebrow">YOUR PALATE. YOUR IMPRESSIONS.</div><h2 id="tasting-title">Taste this pour</h2></div><button type="button" class="icon-button close" aria-label="Close">×</button></div><p id="tasting-whiskey" class="tasting-whiskey"></p>
-<label>Overall enjoyment (1–10) *<input name="score" type="number" min="1" max="10" step="0.5" required placeholder="e.g. 8.5" inputmode="decimal"></label>
-<div id="scores" aria-label="Quick scores" role="group"></div>
-<label>Quick note (optional)<textarea name="notes" rows="2" maxlength="10000" placeholder="What stood out? Would you try it again?"></textarea></label>
-<details id="guided"><summary>Flavor notes &amp; intensities</summary><p class="help">Choose only what you noticed. Blank means unassessed. Zero means absent.</p><div id="guided-stages"></div></details>
+<dialog id="tasting-dialog" aria-labelledby="tasting-whiskey" aria-describedby="tasting-title">
+<form id="tasting-form">
+  <div class="taste-head">
+    <div><div class="eyebrow" id="tasting-title">Taste this pour</div>
+    <h2 id="tasting-whiskey" class="tasting-whiskey"></h2></div>
+    <button type="button" class="icon-button" id="close-taste" aria-label="Close tasting" autofocus>×</button>
+  </div>
+  <div id="taste-scroll">
+    <div id="draft-info" hidden><span role="status">Draft restored on this tab</span><button type="button" id="discard-draft">Discard draft</button></div>
+    <div class="score-line">
+      <label for="taste-score">Overall enjoyment <small> / 10</small></label>
+      <input id="taste-score" name="score" type="number" min="1" max="10" step="0.5" required placeholder="–" inputmode="decimal" autocomplete="off">
+      <button type="button" id="half-score" aria-label="Add half a point" disabled>+½</button>
+    </div>
+    <div id="scores" aria-label="Quick scores" role="group"></div>
+    <label for="quick-note">What stood out? <small>Optional</small></label>
+    <div id="quick-words" role="group" aria-label="Add or remove words in your note"></div>
+    <textarea id="quick-note" name="notes" rows="2" maxlength="10000" placeholder="Tap a word above or write your own…" aria-label="Quick note"></textarea>
+    <details id="guided"><summary>Flavor notes &amp; intensities</summary><p class="help">Choose only what you noticed. Blank means unassessed. Zero means absent.</p><div id="guided-stages"></div></details>
 <details id="context"><summary>Member, date &amp; occasion</summary><div class="form-grid"><label>Member *<select name="member_id" required></select></label><label>Tasting date *<input name="tasted_on" type="date" required></label></div><label>Setting / occasion<input name="setting" maxlength="250" placeholder="Neat, with water…"></label></details>
-<p class="form-error" id="tasting-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary close">Cancel</button><button class="primary" type="submit">Save tasting</button></div></form></dialog>
+
+  </div>
+  <div class="taste-footer">
+    <p class="form-error" id="tasting-error" role="alert"></p>
+    <p id="taste-status" role="status"></p>
+    <div class="dialog-actions">
+      <button class="primary" id="save-taste" type="submit">Save tasting</button>
+      <button class="secondary" id="next-taste" type="submit" hidden>Save &amp; next →</button>
+    </div>
+  </div>
+</form></dialog>
 <dialog id="detail-dialog"><div id="detail"></div></dialog><div id="toast" role="status" hidden></div>
 </body></html>

@@ -54,8 +54,8 @@ summary::marker{color:#896432}
 .group[open]{padding-bottom:12px}
 .group[open]>summary{color:#825b27}
 #tasting-form>label,#wish-form>label,#context>label{display:block;margin:15px 0}
-#tasting-form .dialog-actions{position:sticky;bottom:-1px;background:var(--paper);padding:10px 0;margin-top:6px}
-#tasting-dialog{padding-bottom:10px}
+
+
 #guided .tasting-stage{min-width:0;margin:14px 0}
 #guided .tasting-stage summary{font-size:14px;color:var(--green)}
 @media(max-width:700px){
@@ -76,3 +76,91 @@ summary::marker{color:#896432}
 .flight-card .member-actions .primary{flex:1 1 100%}
 #events-view .help,.flight-score span{font-size:14px}
 #tasting-form textarea,#wish-form textarea{resize:vertical}
+
+/* Keep actions reachable while only the tasting fields scroll. */
+body:has(#tasting-dialog[open]){overflow:hidden}
+#tasting-dialog{padding:0;overflow:hidden;max-width:600px;max-height:95vh;max-height:95dvh}
+#tasting-form{display:flex;flex-direction:column;max-height:95vh;max-height:95dvh;--pad:22px}
+.taste-head,.taste-footer{flex:none;background:var(--paper);padding:14px var(--pad)}
+.taste-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+#tasting-dialog .tasting-whiskey{font:24px/1.2 Georgia;margin:5px 0 0;overflow-wrap:anywhere;max-height:2.45em;overflow:auto}
+#taste-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px var(--pad) 6px;scroll-padding:12px}
+#tasting-form :is(button,summary,input,select){min-height:46px;touch-action:manipulation}
+#tasting-form :is(input,select,textarea){font-size:16px}
+#tasting-form :is(button,summary,input,textarea,select):focus-visible{outline:3px solid #9a6020;outline-offset:1px}
+#close-taste{min-width:46px;align-self:center;font-size:28px}
+#tasting-form label{font-size:15px;line-height:1.35;font-weight:600}
+#tasting-form small{font-size:13px;font-weight:400;color:#526057}
+.score-line,#draft-info{display:flex;align-items:center;gap:7px}
+.score-line label,#draft-info span{flex:1}
+#taste-score{width:72px;margin:0;text-align:center;font-weight:bold;padding:6px 2px;appearance:textfield}
+#taste-score::-webkit-inner-spin-button{appearance:none}
+#scores{gap:6px;margin:10px 0 17px}
+#scores button,#half-score,#quick-words button{padding:0 3px;border-radius:9px;border:1px solid #b6bfaf;background:white;color:var(--green);font-size:17px;font-weight:600}
+#half-score{width:49px}
+#half-score:disabled{opacity:.55}
+#quick-words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+#quick-words button{font-size:14px;font-weight:500;overflow-wrap:anywhere}
+#tasting-form button[aria-pressed=true]{background:#204436;border-color:#204436;color:white;box-shadow:inset 0 -4px #d3ab6d}
+#quick-note{margin:0 0 12px;padding:9px 11px;border-color:#b6bfaf}
+#tasting-form summary{padding:12px 0;font-size:14px;overflow-wrap:anywhere}
+#tasting-form .help{font-size:14px;color:#536358}
+.taste-footer{border-top:1px solid var(--line);padding-top:8px}
+#tasting-form .dialog-actions{margin:0;display:flex;gap:8px}
+#tasting-form .dialog-actions button{flex:1;padding:10px 3px;min-height:50px;font-size:15px;white-space:normal}
+#next-taste{border:1px solid #829380}
+#taste-status,#tasting-error{font-size:14px;text-align:center;margin:0 0 7px;line-height:1.35}
+#taste-status:empty,#tasting-error:empty{display:none}
+#draft-info{font-size:14px;margin-bottom:9px}
+#discard-draft{color:#853520;border:0;text-decoration:underline;background:transparent}
+.manage-pour summary{padding:14px 6px;cursor:pointer}
+.flight-card .help:empty{display:none}
+@media(max-width:700px){
+ #tasting-dialog[open]{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100vh;max-height:100vh;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ #tasting-form{height:100%;max-height:none;--pad:clamp(12px,4.5vw,21px)}
+ #taste-scroll{flex:1}
+ .taste-head{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:10px}
+ .taste-footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #scores{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #tasting-form .descriptor-grid{grid-template-columns:1fr}
+ #tasting-form .descriptor-grid label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+ #tasting-form .descriptor-grid select{margin:0;width:58%;min-width:0}
+ #events-view .heading-row{margin:14px 0;gap:8px;align-items:center}
+ #events-view .heading-row h1{font-size:29px}
+ #events-view .heading-row .intro,#events-view .heading-row .eyebrow{display:none}
+ #events-view .heading-row .primary{margin:0}
+ #events-view .switcher{margin:10px 0}
+ #events-view .toolbar{margin-bottom:10px}
+ #events-view .toolbar :is(input,select){font-size:16px}
+ #events-view button{min-height:44px}
+ .event-progress{margin:0;padding:6px 0 10px;font-size:14px}
+ .event-banner{padding:12px;gap:6px;margin-bottom:12px}
+ .event-banner h2{font-size:22px;margin:4px 0}
+ .event-banner p{margin:0}
+ .flight-card{padding:15px}
+ .flight-card h3{margin:6px 0}
+ .flight-card .help{margin:4px 0}
+ .flight-score{margin:9px 0}
+ .flight-score strong{font-size:22px}
+ .flight-card .member-actions button{font-size:14px}
+ .flight-card .member-actions .primary{min-height:50px;font-size:16px}
+}
+@media(max-width:355px){
+ #quick-words{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tasting-form .dialog-actions button{font-size:14px}
+}
+@media(max-height:500px){
+ #tasting-form .taste-head{padding-block:4px}
+ #tasting-form .taste-head .eyebrow,#taste-status{display:none}
+ #tasting-dialog .tasting-whiskey{font-size:18px;margin:0}
+ .taste-footer{padding-block:5px}
+}
+
+#resume-flight{display:block;width:100%;min-height:50px;font-size:16px;margin-bottom:14px}
+.event-progress{margin:0}
+@media(max-width:700px){
+ #tasting-dialog[open]{bottom:auto}
+ #tasting-form .tasting-stage{padding:12px}
+ #tasting-dialog .taste-head>div{min-width:0}
+ #taste-scroll input[type=date]{min-width:0;max-width:100%}
+}

@@ -5,18 +5,23 @@ import vm from 'node:vm';
 
 // Run the real rendering functions with lightweight output containers. Browser
 // coverage separately exercises native details, focus and form controls.
-test('flight, results and searchable journal handle a large tasting',()=>{
+function harness(){
   const nodes=new Map();
   const get=id=>{
-    if(!nodes.has(id))nodes.set(id,{value:'',children:[],addEventListener(){},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
+    if(!nodes.has(id))nodes.set(id,{value:'',children:[],addEventListener(type,fn){this[type]=fn;},setAttribute(k,v){this[k]=v;},querySelectorAll(){return [];},elements:{remaining:{},bottle_id:{}},classList:{toggle(){}}});
     return nodes.get(id);
   };
   const context=vm.createContext({
     document:{querySelector:get,querySelectorAll:()=>[],addEventListener(){}},
-    fetch:()=>new Promise(()=>{}),window:{scrollTo(){}},console
+    Event,sessionStorage:new Map(),fetch:()=>new Promise(()=>{}),window:{scrollTo(){}},console
   });
   const run=code=>vm.runInContext(code,context);
   run(readFileSync(new URL('../public/app.js',import.meta.url),'utf8'));
+
+  return {get,run,context};
+}
+test('flight, results and searchable journal handle a large tasting',()=>{
+  const {get,run}=harness();
   run(`
     currentUser={member_id:1,role:'member'};
     state.members=Array.from({length:12},(_,i)=>({id:i+1,name:'Guest '+(i+1)}));
@@ -49,4 +54,82 @@ test('flight, results and searchable journal handle a large tasting',()=>{
   assert.match(notes.innerHTML,/No matching/);
   run("state.tastings[0].event_pour_id=null;$('#taster-filter').value='1';renderJournal()");
   assert.match(notes.innerHTML,/Archived/);
+});
+
+test('phone scoring, words and advancing through an incomplete flight',()=>{
+  const {get,run}=harness();
+  const input=get('#taste-score'),half=get('#half-score');
+  input.dispatchEvent=()=>run('markScore()');
+  run("chooseScore(8);$('#half-score').onclick()");
+  assert.equal(input.value,8.5);
+  assert.equal(half.textContent,'−½');
+  run("$('#half-score').onclick()");
+  assert.equal(input.value,8);
+  run('chooseScore(10)');
+  assert.equal(half.disabled,true);
+  assert.equal(run("toggleWord('Dark fruit, Oak','Oak')"),'Dark fruit');
+  assert.equal(run("toggleWord('Oak and honey','Oak')"),'Oak and honey, Oak');
+  run(`
+    currentUser={member_id:1};
+    state.pours=[1,2,3,4,5].map(id=>({id,event_id:id===4?2:1}));
+    state.tastings=[{member_id:1,event_pour_id:3},{member_id:2,event_pour_id:5}];
+  `);
+  assert.equal(run('nextPour(state.pours[1],1).id'),5);
+  assert.equal(run('nextPour(state.pours[1],2)'),null);
+  assert.equal(run('nextPour(state.pours[4],1).id'),1);
+  run('state.tastings.push({member_id:1,event_pour_id:1},{member_id:1,event_pour_id:2})');
+  assert.equal(run('nextPour(state.pours[4],1)'),undefined);
+});
+
+test('draft recovery preserves half scores, free text and assessed zero, rejects stale drafts',()=>{
+  const {get,run,context}=harness();
+  const session=new Map();
+  context.sessionStorage={getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)};
+  context.FormData=class {
+    constructor(form){return Object.entries(form.elements).map(([k,field])=>[k,field.value]);}
+  };
+  const form=get('#tasting-form');
+  const descriptor={dataset:{stage:'nose',descriptor:'Oak'},value:''};
+  form.querySelectorAll=()=>[descriptor];
+  form.elements={member_id:{value:'1'},tasted_on:{value:'2026-12-01'},notes:{value:''},score:{value:''}};
+  run(`
+    state.members=[{id:1,name:'Alex'}];currentUser={member_id:1};
+    tastingContext={key:'test',base:JSON.stringify(readTaste()),identity:'A'};
+  `);
+  descriptor.value='0';
+  form.elements.notes.value='Spice';
+  form.elements.score.value='7.5';
+  form.input();
+  descriptor.value='';
+  form.elements.notes.value='';
+  form.elements.score.value='';
+  run('restoreDraft()');
+  assert.equal(form.elements.notes.value,'Spice');
+  assert.equal(form.elements.score.value,'7.5');
+  assert.equal(descriptor.value,0);
+  form.elements.notes.value='Another bottle';
+  run("tastingContext.identity='B';restoreDraft()");
+  assert.equal(session.size,0);
+  assert.equal(form.elements.notes.value,'Another bottle');
+});
+
+test('failed save retains entries and a failed refresh after save closes without suggesting retry',async()=>{
+  const {get,run}=harness();
+  const form=get('#tasting-form'),dialog=get('#tasting-dialog');
+  dialog.open=true;
+  dialog.close=()=>{dialog.open=false;};
+  run(`
+    tastingContext={pour:{id:1,whiskey_name:'A'}};
+    readTaste=()=>({score:'8.5',notes:'Smooth'});
+    api=async()=>{throw Error('Offline')};
+    toast=message=>{document.querySelector('#toast').textContent=message};
+  `);
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(dialog.open,true);
+  assert.match(get('#tasting-error').textContent,/Offline/);
+  assert.equal(get('#taste-scroll').inert,false);
+  run("api=async()=>({});refresh=async()=>{throw Error('Unavailable')}");
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(dialog.open,false);
+  assert.match(get('#toast').textContent,/Tasting saved/);
 });

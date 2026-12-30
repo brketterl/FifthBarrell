@@ -29,7 +29,7 @@ test('rate, compare, find a saved note and share a wish',async({page})=>{
     }
     const form=page.locator('#tasting-form');
     for(let i=0;i<2;i++){
-      await page.locator('[data-taste-pour]').first().click();
+      await page.locator('.flight-card [data-taste-pour]').first().click();
       await click('#context summary');
       if(!i)await form.locator('[name=member_id]').selectOption(String(guest.id));
       await click('#guided > summary');
@@ -41,7 +41,7 @@ test('rate, compare, find a saved note and share a wish',async({page})=>{
         await form.locator('[name=nose_notes]').fill('Caramel and vanilla');
       }
       await form.locator('#scores button').nth(i?8:6).click();
-      await click('#tasting-form [type=submit]');
+      await click('#save-taste');
       await expect(form).toBeHidden();
     }
     await click('[data-panel=results]');
@@ -54,7 +54,7 @@ test('rate, compare, find a saved note and share a wish',async({page})=>{
     await click('#tasting-history [data-edit-tasting]');
     await expect(form.locator('[name=nose_notes]')).toHaveValue('Caramel and vanilla');
     await form.locator('[name=score]').fill('8.5');
-    await click('#tasting-form [type=submit]');
+    await click('#save-taste');
     await expect(form).toBeHidden();
     await click('#tasting-history [data-wish-pour]');
     await click('#wish-form [type=submit]');
@@ -79,6 +79,61 @@ test('rate, compare, find a saved note and share a wish',async({page})=>{
     await click('[data-panel=journal]');
     await expect(page.locator('#tasting-history')).toContainText('Society Bourbon');
     expect(errors).toEqual([]);
+  }finally{
+    await new Promise(resolve=>server.close(resolve));
+    app.close();
+  }
+});
+
+test('phone: an entire flight without typing, including a tab reload',async({page},info)=>{
+  test.skip(info.project.name!=='mobile','Mobile viewport checks');
+  const app=createApp(':memory:'),server=http.createServer(app.handler);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  const post=async(path,data)=>{
+    const res=await page.request.post(base+'/api/'+path,{data});
+    expect(res.ok()).toBeTruthy();
+    return res.json();
+  };
+  try{
+    await post('auth/setup',{name:'Host',email:'host@example.com',password:'test'});
+    const event=await post('events',{name:'Phone flight',event_date:'2026-12-01',tasting_mode:'open'});
+    for(const whiskey_name of ['First pour','Second pour'])await post('events/'+event.id+'/pours',{whiskey_name});
+    const tap=selector=>page.locator(selector).tap();
+    await page.goto(base);
+    await tap('#events-nav');
+    await tap('#resume-flight');
+    for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
+      await page.setViewportSize({width,height});
+      await expect.poll(()=>page.evaluate(()=>{
+        const dialog=document.querySelector('#tasting-dialog');
+        const scroll=document.querySelector('#taste-scroll');
+        const actions=dialog.querySelectorAll('#scores button,#quick-words button,#save-taste,#next-taste');
+        const save=dialog.querySelector('#save-taste').getBoundingClientRect();
+        return scroll.scrollWidth<=scroll.clientWidth+1&&save.bottom<=innerHeight+1&&save.top>=0&&
+          [...actions].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44);
+      })).toBe(true);
+    }
+    await tap('#scores button:nth-child(8)');
+    await tap('#half-score');
+    await tap('#quick-words button:first-child');
+    await expect(page.locator('#taste-score')).toHaveValue('8.5');
+    await page.reload();
+    await tap('#events-nav');
+    await tap('#resume-flight');
+    await expect(page.locator('#draft-info')).toBeVisible();
+    await expect(page.locator('#quick-note')).toHaveValue('Vanilla');
+    await tap('#next-taste');
+    await expect(page.locator('#tasting-whiskey')).toHaveText('Second pour');
+    await expect(page.locator('#next-taste')).toBeHidden();
+    await expect(page.locator('#quick-note')).toHaveValue('');
+    await tap('#scores button:nth-child(7)');
+    await tap('#save-taste');
+    await expect(page.locator('#tasting-dialog')).toBeHidden();
+    await expect(page.locator('#resume-flight')).toHaveCount(0);
+    const {tastings}=await (await page.request.get(base+'/api/state')).json();
+    expect(tastings).toHaveLength(2);
+    expect(tastings.find(t=>t.score===8.5)).toMatchObject({notes:'Vanilla',flavors:{}});
   }finally{
     await new Promise(resolve=>server.close(resolve));
     app.close();

@@ -41,3 +41,18 @@ Ask a host, a first-time taster and a returning member to work independently on 
 | Host a blind tasting and reveal a pour | No identity shortcut before reveal. Confirm the score, note and sample label survive. |
 
 Before release, run the browser tests at mobile and desktop sizes. Check 320px width, keyboard-only operation, focus return after dialogs, screen reader labels, 200% zoom, long names, slow refresh and a failed save. Confirm the group understands who can see their notes. Ask which details they would miss if hidden. Record the answers before changing defaults.
+
+## Phone tasting pass
+
+The primary path is Start tasting → score → optional words → Save & next. A score alone takes two taps once the sheet is open. The last unrated pour offers a single save action. Continue tasting returns to the first unrated pour. Save & next follows serving order, wraps around and skips completed pours. It is available only for personal entries from Flight.
+
+Quick words are editable text, separate from structured intensity ratings. The score input supports decimal entry and a half-point toggle. The tasting sheet scrolls independently from its actions. Hosts can still choose another member in Details.
+
+Unsubmitted drafts stay in session storage in the same tab. They are scoped by member and tasting, invalidated if the original entry or bottle identity changes, ignored after 12 hours and removed on successful save or sign-out. This is recovery assistance, not offline submission. A failed save leaves the form open. A successful save followed by a failed refresh asks the user to refresh.
+
+Phone validation checklist
+
+1. Run the mobile Playwright test in e2e/events.spec.js. It checks four portrait widths (320, 375, 390 and 430 pixels), touch targets, draft recovery, saved scores and the final pour.
+2. On Safari and Chrome on physical phones, type a long note, correct a typo and save. Confirm actions stay visible when the keyboard appears. Repeat with large text and VoiceOver or TalkBack.
+3. Rotate the device, lock and unlock mid-entry, switch tabs and return. Reopen a draft in the same tab. Check a blind reveal while a member has a draft.
+4. Ask a first-time member to score three pours without coaching. Observe accidental taps and hesitation. Check whether quick words influence what members report. If so, test a collapsed word list for blind tastings.
