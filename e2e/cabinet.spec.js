@@ -10,8 +10,8 @@ test('members can catalog, filter, update, and remove a bottle',async({page},tes
   try {
   await page.request.post(base+'/api/auth/setup',{data:{name:'Host',email:'host@example.com',password:'p'}});
   await page.goto(base);
-  await page.getByRole('button',{name:'Society members'}).click();
-  await page.getByRole('button',{name:'Add a member',exact:false}).click();
+  await page.locator('#members-nav').click();
+  await page.locator('#add-member').click();
   const member=page.locator('#member-dialog'); await member.getByLabel('Member name').fill(name);
   await member.getByRole('button',{name:'Add member',exact:true}).click();
   await expect(page.locator('#members')).toContainText(name);
@@ -20,9 +20,10 @@ test('members can catalog, filter, update, and remove a bottle',async({page},tes
   await page.locator('#add-bottle').click();
   const form=page.locator('#bottle-dialog');
   await form.getByRole('combobox',{name:/^Member/}).selectOption({label:name});
-  await form.getByLabel('Look up a whiskey').fill('eagle');
+  await form.locator('#lookup').fill('eagle');
   await form.getByRole('button',{name:/Eagle Rare 10(Y| Year)/}).click();
-  await expect(form.getByLabel('Name of bottle')).toHaveValue(/^Eagle Rare 10/);
+  await expect(form.locator('#lookup')).toHaveValue(/^Eagle Rare 10/);
+  await form.locator('#bottle-specs summary').click();await form.locator('#bottle-personal summary').click();
   await form.getByRole('spinbutton',{name:/^Year/}).fill('2026'); await form.getByLabel('Preference').selectOption('Favorite');
   await expect(form.getByRole('radio',{name:'Unrated',exact:true})).toBeChecked();
   await form.locator('.star-picker').click({position:{x:55,y:24}});
@@ -47,7 +48,7 @@ test('members can catalog, filter, update, and remove a bottle',async({page},tes
   await page.locator('#sort').selectOption('stars');
   await page.reload(); await page.locator('#cabinet-nav').click(); await page.locator('#member-filter').selectOption({label:`${name}’s cabinet`});
   await page.locator('.bottle-card').click(); await expect(page.locator('#detail')).toContainText('A great pour with friends.');
-  await page.getByRole('button',{name:'Edit bottle'}).click();
+  await page.getByRole('button',{name:'Edit bottle'}).click();await form.locator('#bottle-personal summary').click();
   await expect(form.getByRole('radio',{name:'1.5 stars',exact:true})).toBeChecked();
   await form.getByRole('radio',{name:'Unrated',exact:true}).check();
   await form.locator('[name=remaining]').fill('50'); await form.getByRole('button',{name:'Save bottle'}).click();

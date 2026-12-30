@@ -5,14 +5,14 @@
  function library(src){if(!libraries.has(src))libraries.set(src,new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{libraries.delete(src);script.remove();reject(Error('Label reader could not load. Enter the bottle manually or try again.'));};document.head.append(script);}));return libraries.get(src);}
  function status(text){$('#scan-status').textContent=text;}
  function cancel(){version++;request?.abort();request=null;if(worker){worker.terminate();worker=null;}}
- function reset(){cancel();panel.hidden=true;$('#scan-results').replaceChildren();$('#label-review').hidden=true;$('#label-photo').value='';status('');}
+ function reset(){cancel();panel.hidden=true;$('#entry-fields').hidden=false;$('#label-text').value='';$('#label-name').value='';$('#scan-results').replaceChildren();$('#label-review').hidden=true;$('#label-photo').value='';status('');}
  function begin(){cancel();$('#scan-results').replaceChildren();return version;}
  const active=v=>v===version&&dialog.open&&!panel.hidden;
  async function post(path,data,v){request=new AbortController();const response=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:request.signal});const result=await response.json();if(!response.ok)throw Error(result.error||'Lookup failed. Try catalog search or manual entry.');if(!active(v))return null;return result;}
  function choice(title,subtitle,action){const button=document.createElement('button');button.type='button';button.className='lookup-result';const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=subtitle;button.append(strong,small);button.onclick=action;$('#scan-results').append(button);}
- function apply(details){form.dispatchEvent(new CustomEvent('scan-details',{detail:details}));reset();form.elements.name.focus();}
- $('#open-scan').onclick=()=>{reset();panel.hidden=false;$('#label-photo').focus();};
- $('#close-scan').onclick=reset;
+ function apply(details){form.dispatchEvent(new CustomEvent('scan-details',{detail:details}));reset();$('#open-scan').focus({preventScroll:true});$('.bottle-scroll').scrollTop=0;}
+ $('#open-scan').onclick=()=>{reset();panel.hidden=false;$('#entry-fields').hidden=true;$('.bottle-scroll').scrollTop=0;$('#read-label-ai').focus({preventScroll:true});};
+ $('#close-scan').onclick=()=>{reset();$('.bottle-scroll').scrollTop=0;$('#open-scan').focus({preventScroll:true});};
  form.addEventListener('scanner-reset',reset);dialog.addEventListener('close',reset);window.addEventListener('pagehide',reset);
  function validPhoto(file){if(!file||!file.type.startsWith('image/'))throw Error('Choose an image of the bottle.');if(file.size>15*1024*1024)throw Error('Choose a photo smaller than 15 MB.');}
  async function imageCanvas(file){const url=URL.createObjectURL(file);try{const image=new Image();image.src=url;await image.decode();const scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);return canvas;}finally{URL.revokeObjectURL(url);}}

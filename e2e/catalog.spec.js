@@ -1,12 +1,18 @@
 import {test,expect} from '@playwright/test';
-test('catalog fills cabinet and flight details without inventing distillery, year or purchase price',async({page,request},info)=>{
+test('catalog fills cabinet and flight details without inventing distillery, year or purchase price',async({page},info)=>{
+  const request=page.request;
+  const session=await (await request.get('/api/auth/session')).json();
+  const account={name:'Society Host',email:'host@example.com',password:'pour'};
+  const auth=await request.post(session.setup?'/api/auth/setup':'/api/auth/login',{data:account});
+  expect(auth.ok()).toBeTruthy();
   const catalog=await (await request.get('/api/catalog?q=eagle')).json(),record=catalog.results[0];
   const member=await (await request.post('/api/members',{data:{name:'Catalog '+info.project.name}})).json();
   try{
-    await page.goto('/');await page.locator('#add-bottle').click();const f=page.locator('#bottle-dialog');
+    await page.goto('/');await page.locator('#cabinet-nav').click();await page.locator('#add-bottle').click();const f=page.locator('#bottle-dialog');
     await f.getByRole('combobox',{name:/^Member/}).selectOption(String(member.id));
+    await f.locator('#bottle-specs summary').click();
     await f.getByRole('spinbutton',{name:/^Year/}).fill('2025');await f.getByLabel('Purchase price').fill('61.25');
-    await f.getByLabel('Look up a whiskey').fill('eagle');await f.locator('.lookup-result').first().click();
+    await f.locator('#lookup').fill('eagle');await f.locator('.lookup-result').first().click();
     await expect(f.locator('[name=distillery]')).toHaveValue(record.distillery);await expect(f.locator('[name=proof]')).toHaveValue(String(record.proof));
     await expect(f.locator('[name=year]')).toHaveValue('2025');await expect(f.locator('[name=price]')).toHaveValue('61.25');
     await expect(f.locator('[name=age_years]')).toHaveValue(record.age_years==null?'':String(record.age_years));

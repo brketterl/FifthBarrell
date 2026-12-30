@@ -57,8 +57,8 @@ test('rate, compare, find a saved note and share a wish',async({page})=>{
     await click('#save-taste');
     await expect(form).toBeHidden();
     await click('#tasting-history [data-wish-pour]');
-    await click('#wish-form [type=submit]');
-    await expect(page.locator('#wish-dialog')).toBeHidden();
+    await click('#save-bottle');
+    await expect(page.locator('#bottle-dialog')).toBeHidden();
     await page.reload();
     await expect(page.locator('#account-label')).toContainText('Host');
     await click('#wishlist-nav');
@@ -138,4 +138,36 @@ test('phone: an entire flight without typing, including a tab reload',async({pag
     await new Promise(resolve=>server.close(resolve));
     app.close();
   }
+});
+
+test('switching lists keeps the match and never transfers a personal note or price',async({page})=>{
+  const app=createApp(':memory:'),server=http.createServer(app.handler);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  try{
+    await page.request.post(base+'/api/auth/setup',{data:{name:'Host',email:'test@example.com',password:'test'}});
+    await page.goto(base);
+    await page.click('#home-bottle');
+    await page.fill('#lookup','eagle rare');
+    await page.locator('#lookup-results .lookup-result').first().click();
+    const name=await page.inputValue('#lookup');
+    await page.fill('#bottle-form [name=price]','69');
+    await page.click('#bottle-personal summary');
+    await page.fill('#bottle-form [name=member_notes]','Personal impression');
+    await page.click('#dest-wishlist');
+    await expect(page.locator('#lookup')).toHaveValue(name);
+    await page.fill('#bottle-form [name=target]','50');
+    await page.click('#save-bottle');
+    await expect(page.locator('#wishes')).toContainText(name);
+    await expect(page.locator('#wishes')).not.toContainText('Personal impression');
+    await page.click('[data-acquire]');
+    await expect(page.locator('#bottle-form [name=price]')).toHaveValue('');
+    await expect(page.locator('#lookup')).toHaveValue(name);
+    await page.check('#move-wish');
+    await page.click('#save-bottle');
+    await expect(page.locator('#bottles')).toContainText(name);
+    const state=await (await page.request.get(base+'/api/state')).json();
+    expect(state.wishes).toHaveLength(0);
+    expect(state.bottles[0]).toMatchObject({name,member_notes:'',price:null});
+  }finally{await new Promise(r=>server.close(r));app.close();}
 });

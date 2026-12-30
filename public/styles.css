@@ -53,7 +53,7 @@ summary::marker{color:#896432}
 .tasting-card .member-actions{margin-top:12px}
 .group[open]{padding-bottom:12px}
 .group[open]>summary{color:#825b27}
-#tasting-form>label,#wish-form>label,#context>label{display:block;margin:15px 0}
+#tasting-form>label,#context>label{display:block;margin:15px 0}
 
 
 #guided .tasting-stage{min-width:0;margin:14px 0}
@@ -66,7 +66,7 @@ summary::marker{color:#896432}
  #journal-search,#wish-search{flex-basis:100%}
  .group{padding:0 14px}
  .pour-row{padding-left:4px}
- #tasting-dialog input,#tasting-dialog textarea,#wish-dialog input,#wish-dialog textarea{font-size:16px}
+ #tasting-dialog input,#tasting-dialog textarea{font-size:16px}
  #tasting-dialog .dialog-header{margin:0}
  #tasting-dialog .tasting-whiskey{margin:10px 0}
 }
@@ -75,7 +75,7 @@ summary::marker{color:#896432}
 .flight-card .help:has(>br:only-child){margin:0}
 .flight-card .member-actions .primary{flex:1 1 100%}
 #events-view .help,.flight-score span{font-size:14px}
-#tasting-form textarea,#wish-form textarea{resize:vertical}
+#tasting-form textarea{resize:vertical}
 
 /* Keep actions reachable while only the tasting fields scroll. */
 body:has(#tasting-dialog[open]){overflow:hidden}
@@ -380,4 +380,73 @@ progress::-moz-progress-bar{background:#b46429}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  button:active,.bottle-card:hover,.sidebar .nav.active svg{transform:none}
+}
+
+/* Shared bottle entry */
+body:has(#bottle-dialog[open]){overflow:hidden}
+#bottle-dialog{padding:0;overflow:hidden;max-height:94dvh;max-width:560px}
+#bottle-form{--edge:22px;display:flex;flex-direction:column;max-height:94dvh}
+#bottle-form>.dialog-header{margin:0;padding:12px var(--edge);background:linear-gradient(110deg,#291b26,#552941);color:var(--cream);flex:none}
+#bottle-form>.dialog-header h2{margin:0;font-size:27px}
+#bottle-form>.dialog-header button{color:var(--cream);min-width:44px}
+.bottle-scroll{min-height:0;overflow:auto;padding:16px var(--edge);overscroll-behavior:contain;scroll-padding:12px}
+#entry-fields,#destination{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+#destination{grid-template-columns:1fr 1fr;border-radius:15px;background:#ebe1d4;gap:5px;padding:4px;margin-bottom:14px}
+#destination button{border:0;border-radius:12px;font-weight:600;background:transparent;color:var(--ink)}
+#destination [aria-pressed=true]{background:var(--panel);box-shadow:0 2px 6px #41273118;color:var(--green)}
+#bottle-form button,#bottle-form summary,#bottle-form .photo-upload,#bottle-form .scan-file{min-height:46px;font-size:15px;touch-action:manipulation}
+#bottle-form label,#bottle-form legend{font-size:14px;line-height:1.4;color:var(--ink)}
+#bottle-form :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea){font-size:16px}
+#bottle-form #lookup{margin-top:-7px}
+#open-scan{display:flex;align-items:center;gap:10px;border:1px solid #dcbd94;background:#fcf0d9;justify-content:center}
+#open-scan small{color:#764b32;font-weight:400}
+#lookup-results:empty,#match-info:empty,#bottle-error:empty,.wish-spec:empty{display:none}
+#lookup-results{max-height:unset;overflow:visible;font-size:14px}
+.match-head{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#bottle-form .match-head button{font-size:14px;background:none;padding:5px;border:none;text-decoration:underline}
+#lookup-results .lookup-result{overflow-wrap:anywhere;border-radius:0;background:var(--panel)}
+#lookup-results .lookup-result small,.wish-spec{color:var(--muted);font-size:13px;display:block}
+#lookup-results .more-results{margin-top:8px;width:100%}
+#match-info,#duplicate-info{font-size:14px;overflow-wrap:anywhere;color:var(--wine);margin:0}
+#duplicate-info{padding:10px;background:#ffebc0;border-radius:10px}
+#bottle-form fieldset{min-width:0}
+#bottle-form :is(#cabinet-extras,#cabinet-basics,#wish-fields){border:0;margin:0;padding:0;display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+#bottle-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#bottle-form details{border-top:1px solid var(--line);min-width:0}
+#bottle-form summary{cursor:pointer;padding:13px 0;font-weight:600}
+#bottle-form details>label{display:block;margin:12px 0}
+#bottle-form .photo-editor,#bottle-form .enjoyment{margin:8px 0}
+#bottle-form .enjoyment{padding:12px 0;border:0}
+#move-choice,#reuse-label{display:flex;align-items:center;gap:10px;min-height:46px}
+#bottle-form input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--wine);margin:0}
+#bottle-form .scan-panel{margin:0;background:transparent;border:0;padding:0}
+#scan-panel .dialog-header{margin-bottom:10px}
+#bottle-form:has(#scan-panel:not([hidden])) :is(#destination,.bottle-footer){display:none}
+#scan-panel .ai-label-option{margin:12px 0}
+#scan-panel .ai-label-field{padding:10px;background:#fffaf2;border:1px solid var(--line);border-radius:12px}
+#scan-panel .ai-label-field small{font-size:13px;overflow-wrap:anywhere}
+#scan-panel :is(#read-label-ai,#use-ai-label,.scan-file){width:100%;text-align:center}
+#scan-panel #read-label-ai{background:var(--wine);color:white}
+#scan-panel #use-ai-label{position:sticky;bottom:0;box-shadow:0 0 0 5px var(--paper)}
+#bottle-form .bottle-footer{flex:none;border-top:1px solid var(--line);padding:10px var(--edge) max(10px,env(safe-area-inset-bottom))}
+#bottle-form .dialog-actions{margin:0;flex-wrap:nowrap}
+#save-bottle{flex:1}
+#bottle-error{margin:0 0 8px;max-height:6em;overflow:auto;font-size:14px}
+@media(max-width:700px){
+ #bottle-dialog[open]{position:fixed;inset:0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:100%;max-width:none;border:0;border-radius:0}
+ #bottle-form{--edge:16px;height:100%;max-height:none}
+ .bottle-scroll{flex:1}
+ #bottle-form .ai-label-fields{grid-template-columns:1fr}
+ #bottle-form .photo-search-row{flex-wrap:wrap}
+ #bottle-form .photo-search-row label{flex-basis:100%}
+}
+@media(max-width:365px){
+ #bottle-form .form-grid:not(.basics){grid-template-columns:1fr}
+ #bottle-form .basics{gap:8px}
+ #bottle-form .basics label{font-size:13px}
+ #bottle-form .dialog-actions button{padding-inline:10px}
+}
+@media(max-height:480px){
+ #bottle-form>.dialog-header{padding-block:3px}
+ #bottle-form .bottle-footer{padding-block:5px}
 }

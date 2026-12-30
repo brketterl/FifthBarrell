@@ -35,6 +35,8 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
     name TEXT NOT NULL COLLATE NOCASE, release TEXT NOT NULL COLLATE NOCASE,
     target REAL, note TEXT NOT NULL, UNIQUE(member_id,name,release)
   )`);
+  if(!db.prepare('PRAGMA table_info(wishes)').all().some(c=>c.name==='details'))
+    db.exec("ALTER TABLE wishes ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
   const tastings=setupTastings(db);
   const events=setupEvents(db);
   const photos=setupPhotos(db,photoFetch);
@@ -152,6 +154,17 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           };
           const name=field('name'),release=field('release'),note=field('note',500);
           if(!name)throw Error('Enter a bottle name.');
+          // Only bottle identity is shared between the two destinations.
+          let details=null;
+          if(input.details!=null){
+            const values=input.details;
+            if(typeof values!=='object'||Array.isArray(values))throw Error('Invalid bottle details.');
+            const candidate={name,release,member_id:member,remaining:100};
+            const keys=['distillery','proof','year','label','expression','age_years','size_ml','catalog_id'];
+            for(const key of keys)candidate[key]=values[key];
+            const validated=bottle(candidate,user);
+            details=JSON.stringify(Object.fromEntries(keys.map(k=>[k,validated[k]])));
+          }
           const raw=input.target;
           const target=raw==null||raw===''?null:Number(raw);
           if(target!==null&&(!['string','number'].includes(typeof raw)||!/^\d+(\.\d{1,2})?$/.test(String(raw))||target>10000000))
@@ -159,14 +172,14 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(db.prepare('SELECT id FROM wishes WHERE member_id=? AND name=? AND release=? AND id<>?').get(member,name,release,id||0))
             return send(res,409,{error:'Already on your wishlist. Specify a different release or edit your pick.'});
           if(id){
-            const result=db.prepare('UPDATE wishes SET name=?,release=?,target=?,note=? WHERE id=? AND member_id=?').run(name,release,target,note,id,member);
+            const result=db.prepare('UPDATE wishes SET name=?,release=?,target=?,note=?,details=COALESCE(?,details) WHERE id=? AND member_id=?').run(name,release,target,note,details,id,member);
             return result.changes?send(res,200,{id}):send(res,404,{error:'Pick no longer exists.'});
           }
-          const saved=db.prepare('INSERT INTO wishes(member_id,name,release,target,note) VALUES(?,?,?,?,?)').run(member,name,release,target,note);
+          const saved=db.prepare('INSERT INTO wishes(member_id,name,release,target,note,details) VALUES(?,?,?,?,?,?)').run(member,name,release,target,note,details??'{}');
           return send(res,201,{id:Number(saved.lastInsertRowid)});
         }
       }
-      if (url.pathname==='/api/state' && req.method==='GET') return send(res,200,{wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all(),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
+      if (url.pathname==='/api/state' && req.method==='GET') return send(res,200,{wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(withLabel)});
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
       const eventPours=url.pathname.match(/^\/api\/events\/(\d+)\/pours$/);
@@ -210,11 +223,23 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       }
       const match=url.pathname.match(/^\/api\/bottles\/(\d+)$/);
       if ((url.pathname==='/api/bottles' && req.method==='POST') || (match && req.method==='PUT')) {
-        const b=bottle(await body(req),user,match?db.prepare('SELECT photo_id FROM bottles WHERE id=?').get(Number(match[1]))?.photo_id:null); const keys=Object.keys(b);
+        const input=await body(req);
+        const b=bottle(input,user,match?db.prepare('SELECT photo_id FROM bottles WHERE id=?').get(Number(match[1]))?.photo_id:null); const keys=Object.keys(b);
         if (match) {
           const changed=db.prepare(`UPDATE bottles SET ${keys.map(k=>`${k}=?`).join(',')} WHERE id=?`).run(...keys.map(k=>b[k]),Number(match[1])).changes;
           if (!changed) return send(res,404,{error:'Bottle not found.'});
           return send(res,200,{ok:true});
+        }
+        if(input.remove_wish_id!=null){
+          if(!user||user.member_id!==b.member_id)return send(res,403,{error:'Only move your own pick into your cabinet.'});
+          db.exec('BEGIN IMMEDIATE');
+          try{
+            const removed=db.prepare('DELETE FROM wishes WHERE id=? AND member_id=? AND name=? AND release=?').run(Number(input.remove_wish_id),user.member_id,b.name,b.release);
+            if(!removed.changes)throw Error('This pick changed. Uncheck removal to save the bottle separately.');
+            const id=Number(db.prepare(`INSERT INTO bottles (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`).run(...keys.map(k=>b[k])).lastInsertRowid);
+            db.exec('COMMIT');
+            return send(res,201,{id,...b});
+          }catch(error){db.exec('ROLLBACK');throw error;}
         }
         const id=Number(db.prepare(`INSERT INTO bottles (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`).run(...keys.map(k=>b[k])).lastInsertRowid);
         return send(res,201,{id,...b});

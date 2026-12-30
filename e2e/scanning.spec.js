@@ -5,7 +5,7 @@ test('label photo recognition, review, manual fallback and saving without barcod
  if(session.setup)await page.request.post('/api/auth/setup',{data:{name:'Society Host',email:'host@example.com',password:'pour'}});else await page.request.post('/api/auth/login',{data:{email:'host@example.com',password:'pour'}});
  await page.reload();await expect(page.locator('#auth-dialog')).not.toBeVisible();await page.locator('#home-bottle').click();
  await expect(page.locator('#bottle-form [name=barcode]')).toHaveCount(0);await expect(page.locator('#start-camera')).toHaveCount(0);
- await page.locator('#bottle-form [name=price]').fill('42');await page.getByRole('button',{name:'Look up a label photo',exact:true}).click();
+ await page.locator('#bottle-form [name=price]').fill('42');await page.locator('#open-scan').click();
  const data=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1300;c.height=430;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='bold 80px Arial';x.fillText('WILD TURKEY 101',60,130);x.font='40px Arial';x.fillText('KENTUCKY STRAIGHT BOURBON',60,230);x.fillText('101 PROOF',60,320);return c.toDataURL('image/png').split(',')[1];});
  await page.locator('#label-photo').setInputFiles({name:'label.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
  await expect(page.locator('#label-review')).toBeVisible({timeout:60000});await expect(page.locator('#label-text')).toHaveValue(/WILD TURKEY/i);

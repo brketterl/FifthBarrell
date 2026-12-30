@@ -17,20 +17,20 @@ test('members preview, save, replace and remove cabinet photos',async({page})=>{
   await page.route('https://upload.wikimedia.org/**',r=>r.fulfill({body:fixture,contentType:'image/png'}));
   await page.goto(base);await page.request.post(base+'/api/auth/setup',{data:{name:'Photo Member',email:'photos@example.com',password:'p'}});await page.reload();
   await page.locator('#home-bottle').click();await page.locator('#bottle-form [name=name]').fill('Wild Turkey 101');
-  await page.locator('#photo-upload').setInputFiles({name:'my-bottle.png',mimeType:'image/png',buffer:fixture});await expect(page.locator('#photo-preview img')).toBeVisible();await expect(page.locator('#photo-status')).toHaveText('Photo selected. Save the bottle to keep it.');
+  await page.locator('#bottle-image summary').click();await page.locator('#photo-upload').setInputFiles({name:'my-bottle.png',mimeType:'image/png',buffer:fixture});await expect(page.locator('#photo-preview img')).toBeVisible();await expect(page.locator('#photo-status')).toHaveText('Photo selected. Save the bottle to keep it.');
   expect((await (await page.request.get(base+'/api/state')).json()).bottles).toHaveLength(0);
   await page.locator('#bottle-form [type=submit]').click();await expect(page.locator('#bottle-dialog')).not.toBeVisible();await page.locator('#cabinet-nav').click();
-  await expect(page.locator('.cabinet-photo')).toHaveCount(1);expect(await page.locator('.cabinet-photo').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(page.locator('#bottles .cabinet-photo')).toHaveCount(1);expect(await page.locator('#bottles .cabinet-photo').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await expectContainedPhoto(page.locator('#bottles .bottle-art'));
-  const photoBox=await page.locator('#bottles .cabinet-photo').boundingBox(),bodyBox=await page.locator('#bottles .card-body').boundingBox();expect(photoBox.y+photoBox.height).toBeLessThanOrEqual(bodyBox.y);
+  const photoBox=await page.locator('#bottles .cabinet-photo').boundingBox(),bodyBox=await page.locator('#bottles .card-body').boundingBox();expect(photoBox.y+photoBox.height<=bodyBox.y+1||photoBox.x+photoBox.width<=bodyBox.x+1).toBe(true);
   await page.locator('#bottles').screenshot({path:`/tmp/fifth-barrel-cabinet-${test.info().project.name}.png`});
-  await page.locator('[data-bottle]').click();await expectContainedPhoto(page.locator('#detail .bottle-art'));await page.locator('#edit-bottle').click();
+  await page.locator('[data-bottle]').click();await expectContainedPhoto(page.locator('#detail .bottle-art'));await page.locator('#edit-bottle').click();await page.locator('#bottle-image summary').click();
   await page.locator('#remove-photo').click();await page.locator('#bottle-form .close').last().click();
-  await page.reload();await page.locator('#cabinet-nav').click();await expect(page.locator('.cabinet-photo')).toHaveCount(1);
-  await page.locator('[data-bottle]').click();await page.locator('#edit-bottle').click();await page.locator('#find-photo').click();
+  await page.reload();await page.locator('#cabinet-nav').click();await expect(page.locator('#bottles .cabinet-photo')).toHaveCount(1);
+  await page.locator('[data-bottle]').click();await page.locator('#edit-bottle').click();await page.locator('#bottle-image summary').click();await page.locator('#find-photo').click();
   await expect(page.locator('.photo-result')).toHaveCount(1);await expect(page.locator('.photo-result')).toContainText('Test Photographer');await page.getByRole('button',{name:'Use this photo',exact:true}).click();await expect(page.locator('#photo-credit')).toContainText('CC BY-SA 4.0');await expect(page.locator('#photo-status')).toContainText('Photo selected.');
   await page.locator('#bottle-form [type=submit]').click();await expect(page.locator('#bottle-dialog')).not.toBeVisible();await expect(page.locator('#bottles .cabinet-photo-credit')).toContainText('Test Photographer');
-  await page.locator('[data-bottle]').click();await page.locator('#edit-bottle').click();await page.locator('#bottle-dialog').screenshot({path:`/tmp/fifth-barrel-photos-${test.info().project.name}.png`});
+  await page.locator('[data-bottle]').click();await page.locator('#edit-bottle').click();await page.locator('#bottle-image summary').click();await page.locator('#bottle-dialog').screenshot({path:`/tmp/fifth-barrel-photos-${test.info().project.name}.png`});
   await page.locator('#remove-photo').click();await page.locator('#bottle-form [type=submit]').click();await expect(page.locator('#bottle-dialog')).not.toBeVisible();await expect(page.locator('#bottles .cabinet-photo')).toHaveCount(0);await expect(page.locator('#bottles .bottle-art svg')).toBeVisible();
   expect(errors).toEqual([]);
  }finally{await new Promise(r=>server.close(r));app.close();}

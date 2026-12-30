@@ -48,9 +48,22 @@ export const catalogInfo={
   note:'Verify proof and release against your label. Retail observations are dated reference prices, not MSRP, market value, or your purchase cost.'
 };
 const normalize=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+// Build the search strings once, including label variants and proof.
+const index=catalog.map(b=>{
+  const name=normalize(b.name);
+  const text=normalize([b.name,b.distillery,b.supplier,b.category,b.label,b.expression,b.release,b.release_year_text,b.selection,b.barrel,b.warehouse,b.floor,b.rick,b.proof].join(' '));
+  return {b,name,text};
+});
 export function searchCatalog(query='',{source='',offset=0}={}) {
-  const words=normalize(query).split(' ').filter(Boolean);
-  const results=catalog.filter(b=>{if(source&&b.source_key!==source)return false;const text=normalize([b.name,b.distillery,b.supplier,b.category,b.release,b.release_year_text,b.selection,b.barrel,b.warehouse,b.floor,b.rick].join(' '));return words.every(word=>text.includes(word));});
+  const q=normalize(query),words=q.split(' ').filter(Boolean);
+  const groups=[[],[],[],[]];
+  for(const item of index){
+    if(source&&item.b.source_key!==source)continue;
+    if(!words.every(word=>item.text.includes(word)))continue;
+    const rank=item.name===q?0:item.name.startsWith(q)?1:words.every(w=>item.name.includes(w))?2:3;
+    groups[rank].push(item.b);
+  }
+  const results=groups.flat();
   const start=Math.max(0,Math.floor(Number(offset)||0));
   return {...catalogInfo,source:reviewData.bottles.length?'Combined bottle catalog':catalogInfo.source,matched:results.length,offset:start,next_offset:start+25<results.length?start+25:null,results:results.slice(start,start+25)};
 }
