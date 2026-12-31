@@ -1188,3 +1188,8 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 #award-share{width:100%;min-height:46px;white-space:normal;margin-top:6px}
 #award-board p{margin-bottom:15px}
 @media(prefers-reduced-motion:no-preference){#awards[open] .earned svg{animation:rise-in .35s ease-out}}
+
+.flight-delete{margin:32px auto 16px;border-top:1px solid var(--line);color:var(--muted);max-width:540px}
+.flight-delete summary{cursor:pointer;padding:16px 0;font-size:15px}
+.flight-delete p{line-height:1.5;margin:0 0 12px}
+.flight-delete button,#archive-event{min-height:44px}

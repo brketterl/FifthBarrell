@@ -56,6 +56,7 @@ test('passport groups releases, protects personal labels and waits for blind rev
   const revealed=await read();
   assert.equal(revealed.length,4);
   assert.equal(revealed.find(item=>item.whiskey_name==='River Bourbon').visits[0].blind,true);
+  await call('events/'+event.id+'/archive',host,{},'PUT');
   await call('events/'+event.id,host,{},'DELETE');
   assert.equal((await read()).length,4);
   assert.doesNotMatch(JSON.stringify(await read()),/Mystery pour/);

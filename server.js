@@ -63,6 +63,8 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
     member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
     PRIMARY KEY(event_pour_id,member_id)
   )`);
+  if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='archived'))
+    db.exec('ALTER TABLE events ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
   const pourFlight=db.prepare('SELECT e.ended FROM events e JOIN pours p ON p.event_id=e.id WHERE p.id=?');
   const locked={error:'Scoring has ended. Ask the host to reopen the flight.'};
   const research=setupResearch(db,openaiLabel);
@@ -283,13 +285,26 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
         guests.manage(Number(guestAccess[1]),user,req.method==='PUT');
         return send(res,200,{ok:true});
       }
+      const archive=url.pathname.match(/^\/api\/events\/(\d+)\/archive$/);
+      if(archive&&['PUT','DELETE'].includes(req.method)){
+        if(!user)return send(res,401,{error:'Sign in to manage a flight.'});
+        // The events route above limits changes to the host or an administrator.
+        const id=Number(archive[1]);
+        if(planner.pending(id))return send(res,409,{error:'Use Manage gathering for a scheduled flight.'});
+        const save=req.method==='PUT';
+        const result=db.prepare(save?'UPDATE events SET archived=1,ended=1 WHERE id=? AND archived=0':
+          'UPDATE events SET archived=0 WHERE id=? AND archived=1').run(id);
+        if(!result.changes)return send(res,409,{error:'Flight changed. Refresh and try again.'});
+        return send(res,200,{ok:true});
+      }
       const ending=url.pathname.match(/^\/api\/events\/(\d+)\/end$/);
       if(ending&&['PUT','DELETE'].includes(req.method)){
         if(!user)return send(res,401,{error:'Sign in to manage a flight.'});
         const id=Number(ending[1]);
-        const flight=db.prepare('SELECT host_member_id FROM events WHERE id=?').get(id);
+        const flight=db.prepare('SELECT host_member_id,archived FROM events WHERE id=?').get(id);
         if(!flight)return send(res,404,{error:'Flight not found.'});
         if(user.role!=='admin'&&flight.host_member_id!==user.member_id)return send(res,403,{error:'Only the host can end this flight.'});
+        if(flight.archived)return send(res,409,{error:'Restore the flight before reopening scoring.'});
         if(req.method==='PUT'&&!db.prepare('SELECT 1 FROM pours WHERE event_id=?').get(id))
           return send(res,409,{error:'Add a pour before ending this flight.'});
         db.prepare('UPDATE events SET ended=? WHERE id=?').run(req.method==='PUT'?1:0,id);
@@ -346,6 +361,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       }
       if ((eventMatch||pourMatch) && req.method==='DELETE') {
         if(pourMatch&&pourFlight.get(Number(pourMatch[1]))?.ended)return send(res,409,locked);
+        if(eventMatch&&user){
+          const id=Number(eventMatch[1]);
+          if(!planner.pending(id)&&!db.prepare('SELECT archived FROM events WHERE id=?').get(id)?.archived)
+            return send(res,409,{error:'Archive the flight before deleting it permanently.'});
+        }
         const removed=eventMatch?events.remove(Number(eventMatch[1])):events.removePour(Number(pourMatch[1]));
         return send(res,removed?200:404,removed?{ok:true}:{error:'Event or pour not found.'});
       }

@@ -298,8 +298,10 @@ const stageName=s=>s[0].toUpperCase()+s.slice(1);
 const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 $('#events-nav').onclick=()=>{navigate('events');$('#journal-search').value='';$('#taster-filter').value='';showPanel('flight');};
 function renderEvents() {
-  if (!state.events.some(e=>String(e.id)===selectedEventId)) selectedEventId=String(state.events[0]?.id??'');
-  $('#event-select').innerHTML=state.events.length?state.events.map(e=>`<option value="${e.id}">${escape(e.name)} · ${escape(e.event_date)}</option>`).join(''):'<option value="">No events yet</option>';
+  const current=state.events.filter(e=>!e.archived),archive=state.events.filter(e=>e.archived);
+  if(!state.events.some(e=>String(e.id)===selectedEventId))selectedEventId=String(current[0]?.id??archive[0]?.id??'');
+  const options=events=>events.map(e=>`<option value="${e.id}">${e.archived?'Archived · ':''}${escape(e.name)} · ${escape(e.event_date)}</option>`).join('');
+  $('#event-select').innerHTML=options(current)+(archive.length?`<optgroup label="Archived flights">${options(archive)}</optgroup>`:'')||'<option value="">No events yet</option>';
   $('#event-select').value=selectedEventId;
   const selected=state.events.find(e=>String(e.id)===selectedEventId);
   if(!selected) $('#event-content').innerHTML='<div class="empty"><div class="empty-icon">◇</div><h2>Set the table for your first flight.</h2><p>Create an event, add the pours, then invite members to record their impressions here.</p></div>';
@@ -310,8 +312,8 @@ function renderEvents() {
   }else {
     const pours=state.pours.filter(p=>p.event_id===selected.id), tastings=state.tastings.filter(t=>pours.some(p=>p.id===t.event_pour_id));
     const remaining=selected.ended?[]:pours.filter(p=>!hasSkipped(p.id)&&!tastings.some(t=>t.member_id===currentUser?.member_id&&t.event_pour_id===p.id));
-    const resume=selected.ended?'<p class="help">Flight ended · Scoring is closed.</p>':remaining.length?'<button class="primary" id="resume-flight" data-taste-pour="'+remaining[0].id+'">'+(remaining.length===pours.length?'Start tasting':'Continue tasting')+' →</button>':'';
-    $('#event-content').innerHTML=`${resume}${selected.plan?sampleKey(selected):''}<div class="event-banner"><div><div class="eyebrow">${selected.blind_mode?'BLIND TASTING EVENT':'SOCIETY TASTING EVENT'} · ${escape(selected.event_date)}</div><h2>${escape(selected.name)}</h2><p>${escape(selected.location||'Location not specified')} · ${pours.length} pours · ${new Set(tastings.map(t=>t.member_id)).size} tasters</p></div><div class="member-actions"><button class="primary" id="add-pour">＋ Add a pour</button><button class="danger" id="remove-event">Remove event</button></div></div><div class="flight-grid">${pours.map((p,i)=>{
+    const resume=selected.archived?'<p class="help">Archived · Scores and notes are saved. Open Results to see the flight.</p>':selected.ended?'<p class="help">Flight ended · Scoring is closed.</p>':remaining.length?'<button class="primary" id="resume-flight" data-taste-pour="'+remaining[0].id+'">'+(remaining.length===pours.length?'Start tasting':'Continue tasting')+' →</button>':'';
+    $('#event-content').innerHTML=`${resume}${selected.plan?sampleKey(selected):''}<div class="event-banner"><div><div class="eyebrow">${selected.blind_mode?'BLIND TASTING EVENT':'SOCIETY TASTING EVENT'} · ${escape(selected.event_date)}</div><h2>${escape(selected.name)}</h2><p>${escape(selected.location||'Location not specified')} · ${pours.length} pours · ${new Set(tastings.map(t=>t.member_id)).size} tasters</p></div><div class="member-actions"><button class="primary" id="add-pour">＋ Add a pour</button><button class="secondary" id="archive-event">${selected.archived?'Restore flight':'Archive flight'}</button></div></div><div class="flight-grid">${pours.map((p,i)=>{
       const notes=tastings.filter(t=>t.event_pour_id===p.id),mine=notes.find(t=>t.member_id===currentUser?.member_id);
       return `<article class="flight-card"><span class="eyebrow">POUR ${i+1}</span><h3>${escape(p.whiskey_name)}</h3>${p.blind_label?'<p class="help">'+escape(p.blind_label)+(p.revealed?' · Revealed':' · Identity not entered')+'</p>':''}${p.label?'<p class="help">Label: '+escape(p.label)+(p.expression?' · '+escape(p.expression):'')+'</p>':''}<p class="help">${escape([p.distillery,p.proof==null?'':p.proof+' proof',p.release].filter(Boolean).join(' · '))}</p><div class="flight-score">${mine?'<svg class="score-ring" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17"/><circle cx="21" cy="21" r="17" pathLength="10" stroke-dasharray="'+mine.score+' 10"/></svg>':''}<strong>${mine?mine.score+'/10':'—'}</strong><span>${mine?'Your score':hasSkipped(p.id)?'Skipped':selected.ended?'No score':'Ready to taste'}</span></div><div class="member-actions">${selected.ended?'':`<button class="primary" data-taste-pour="${p.id}">${mine?'Edit my tasting':'Taste this pour'}</button>${mine?'':'<button type="button" class="secondary" data-skip-pour="'+p.id+'">'+(hasSkipped(p.id)?'Undo skip':'Skip this pour')+'</button>'}`}${wishButton(p)}${selected.blind_mode&&!p.revealed?'<button class="secondary" data-reveal-pour="'+p.id+'">Enter bourbon & reveal</button>':''}<details class="manage-pour"><summary>Manage pour</summary><button class="danger" data-remove-pour="${p.id}">Remove pour</button></details></div></article>`;
     }).join('')||'<div class="empty"><h2>Choose your lineup.</h2><p>Add a pour from the cabinet or enter a whiskey manually.</p></div>'}</div>`;
@@ -319,10 +321,22 @@ function renderEvents() {
       $('#event-content .flight-grid').insertAdjacentHTML('beforebegin','<button class="builder-open" data-builder="'+selected.id+'"><span>Build a flight<small>Choose a theme · Optional AI picks</small></span><span aria-hidden="true">→</span></button>');
     }
     $('#add-pour').onclick=()=>showPourForm(selected);
-    $('#remove-event').onclick=async()=>{
-      if(!confirm(`Remove “${selected.name}” and its flight? Member notes stay in the journal. Guest scores and notes will be deleted.`))return;
-      try{await api('events/'+selected.id,'DELETE');await refresh();toast('Event removed. Member notes kept.');}catch(e){toast(e.message);}
+    $('#archive-event').onclick=async()=>{
+      const restore=!!selected.archived;
+      if(!restore&&!confirm(`Archive “${selected.name}” for everyone? Scoring closes and guest links expire. All results and notes stay together under Archived flights. You can restore it later.`))return;
+      try{
+        await api('events/'+selected.id+'/archive',restore?'DELETE':'PUT');
+        await refresh();
+        toast(restore?'Flight restored. Reopen scoring under Live.':'Archived. Find it in the flight selector.');
+      }catch(e){toast(e.message);}
     };
+    if(selected.archived&&currentUser&&(currentUser.role==='admin'||currentUser.member_id===selected.host_member_id)){
+      $('#event-content').insertAdjacentHTML('beforeend','<details class="flight-delete"><summary>Permanent deletion</summary><p>Deleting this flight erases guest notes, scores and the lineup. Member notes stay in the journal without their flight grouping.</p><button class="danger" id="remove-event">Delete permanently</button></details>');
+      $('#remove-event').onclick=async()=>{
+        if(!confirm(`Permanently delete “${selected.name}”? All guest notes and scores will be lost. Member notes lose their grouping. This cannot be undone.`))return;
+        try{await api('events/'+selected.id,'DELETE');await refresh();toast('Flight deleted. Member notes kept.');}catch(e){toast(e.message);}
+      };
+    }
   }
   const filter=$('#taster-filter').value;
   $('#taster-filter').innerHTML='<option value="">All tastings</option>'+state.members.concat(state.guests||[]).map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('');
@@ -788,7 +802,7 @@ function flightStatus(event){
   return {event,pours,done,next:event.ended?null:pours.find(p=>!rated.has(p.id)&&!hasSkipped(p.id))};
 }
 function featuredFlight(today){
-  const flights=state.events.filter(e=>!e.plan||e.plan.launched).map(flightStatus);
+  const flights=state.events.filter(e=>!e.archived&&(!e.plan||e.plan.launched)).map(flightStatus);
   const active=flights.filter(f=>f.event.event_date===today&&f.next);
   return active.find(f=>f.done)||active[0]||flights.find(f=>f.event.event_date===today)||
     flights.filter(f=>f.event.event_date>today).sort((a,b)=>a.event.event_date.localeCompare(b.event.event_date))[0];
@@ -823,7 +837,7 @@ function renderHome(){
     <span class="miniature">${art(b)}</span><strong>${escape(b.name)}</strong>
     <small>${escape([b.proof!=null?b.proof+' proof':'',b.stars!=null?'★ '+b.stars:''].filter(Boolean).join(' · '))}</small>
     </button>`).join('')||'<button class="blank-shelf">＋ Add your first bottle</button>';
-  const events=[...state.events].sort((a,b)=>{
+  const events=state.events.filter(e=>!e.archived).sort((a,b)=>{
     const future=a.event_date>=today;
     if(future!==(b.event_date>=today))return future?-1:1;
     return (future?1:-1)*a.event_date.localeCompare(b.event_date);
@@ -833,7 +847,7 @@ function renderHome(){
     return `<button class="flight-link" data-open-event="${e.id}">
       <span><small>${date(e)} · ${e.blind_mode?'Blind':'Open'}</small><strong>${escape(e.name)}</strong></span>
       <span>${e.ended?'Ended':e.plan&&!e.plan.launched?e.plan.going+' going':done+'/'+pours.length} ›</span></button>`;
-  }).join('')||'<button class="blank-shelf">＋ Plan your first flight</button>';
+  }).join('')||'<button class="blank-shelf">＋ Plan a flight</button>';
 }
 $('#my-shelf').onclick=e=>{
   const card=e.target.closest('[data-shelf]');
@@ -861,7 +875,7 @@ function applyPermissions(){
     }
   });
   const selected=state.events.find(e=>String(e.id)===selectedEventId),host=admin||selected?.host_member_id===currentUser.member_id;
-  for(const selector of ['#add-pour','#remove-event','.manage-pour','[data-remove-pour]','[data-reveal-pour]'])document.querySelectorAll(selector).forEach(b=>b.hidden=!host||!!(selected?.ended&&!['[data-reveal-pour]','#remove-event'].includes(selector)));
+  for(const selector of ['#add-pour','#archive-event','.manage-pour','[data-remove-pour]','[data-reveal-pour]'])document.querySelectorAll(selector).forEach(b=>b.hidden=!host||!!(selected?.ended&&!['[data-reveal-pour]','#archive-event'].includes(selector)));
   for(const selector of ['[data-edit-tasting]','[data-remove-tasting]'])document.querySelectorAll(selector).forEach(b=>{const id=Number(b.dataset.editTasting||b.dataset.removeTasting);b.hidden=!admin&&state.tastings.find(t=>t.id===id)?.member_id!==currentUser.member_id;});
   if(selected&&(!selected.plan||selected.plan.launched)){
     const {pours,done}=flightStatus(selected),skipped=pours.filter(p=>hasSkipped(p.id)).length;

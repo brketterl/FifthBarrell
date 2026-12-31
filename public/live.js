@@ -56,7 +56,7 @@ function liveCard(progress,example){
   if(host&&complete&&pending){
     actions='<button type="button" class="primary" data-live-action="reveal">Reveal '+escape(pending.name)+'</button>'+actions.replace('primary','secondary');
   }
-  if((host||example)&&pours.length&&(event.ended||!complete)){
+  if(!event.archived&&(host||example)&&(event.ended||(pours.length&&!complete))){
     const label=event.ended?'Reopen scoring':pending?'End flight &amp; reveal':'End flight';
     actions+='<button type="button" class="secondary" data-live-action="end">'+label+'</button>';
   }
