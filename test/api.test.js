@@ -109,3 +109,28 @@ test('whole-star database upgrades preserve ratings and allow half-star values',
     db.close();app=createApp(path);app.close();app=null;
   }finally{app?.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('large state negotiates gzip without changing data or compressing revision checks',async t=>{
+  const app=createApp(':memory:'),server=http.createServer(app.handler);
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  t.after(()=>{server.closeAllConnections();server.close();app.close();});
+  const base='http://127.0.0.1:'+server.address().port+'/api/';
+  const setup=await fetch(base+'auth/setup',{method:'POST',body:JSON.stringify({name:'Tester',email:'tester@example.com',password:'test'})});
+  const cookie=setup.headers.get('set-cookie').split(';')[0];
+  for(let i=0;i<2;i++){
+    const res=await fetch(base+'tastings',{method:'POST',headers:{cookie},body:JSON.stringify({
+      member_id:1,whiskey_name:'Reserve',score:7,tasted_on:'2026-01-02',notes:'Oak '.repeat(2300)})});
+    assert.equal(res.status,201);
+  }
+  const get=(encoding,path='state')=>fetch(base+path,{headers:{cookie,'Accept-Encoding':encoding}});
+  const plain=await get('gzip;q=0, identity');
+  assert.equal(plain.headers.get('content-encoding'),null);
+  const data=await plain.json();
+  const zipped=await get('br, gzip');
+  assert.equal(zipped.headers.get('content-encoding'),'gzip');
+  assert.equal(zipped.headers.get('vary'),'Accept-Encoding');
+  assert.deepEqual(await zipped.json(),data);
+  const poll=await get('gzip','state?account=1&since='+data.revision);
+  assert.equal(poll.headers.get('content-encoding'),null);
+  assert.deepEqual(await poll.json(),{unchanged:true});
+});

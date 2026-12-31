@@ -81,6 +81,24 @@ for(const count of [500,5000])test('journal scaling '+count,async({page})=>{
       return {count,bytes,decoded,stateMs:median(times),openMs:median(open),broadMs:median(broad),specificMs:median(specific),mineMs:median(mine),cards};
     },count);
     console.log('FB_SCALE',JSON.stringify(metrics));
+    expect(metrics.cards).toBe(0);
+    expect(metrics.bytes).toBeGreaterThan(0);
+    expect(metrics.bytes).toBeLessThan(metrics.decoded);
+    await page.click('#events-nav');
+    await page.click('[data-panel=journal]');
+    const first=page.locator('#tasting-history .group').first();
+    await first.locator(':scope > summary').click();
+    const row=first.locator('.pour-row').first();
+    await row.locator(':scope > summary').click();
+    await expect(row.locator('.tasting-card')).toHaveCount(10);
+    await row.locator(':scope > summary').click();
+    await row.locator(':scope > summary').click();
+    await expect(row.locator('.tasting-card')).toHaveCount(10);
+    await page.click('#home-nav');
+    await page.click('#home-journal');
+    await page.evaluate(()=>restoreNote(1));
+    await expect(page.locator('#tasting-history [data-note="1"]')).toContainText('Rare orchard');
+    await expect(page.locator('#tasting-history [data-note="1"]')).toBeVisible();
   }finally{
     server.closeAllConnections();server.close();app.close();rmSync(dir,{recursive:true,force:true});
   }

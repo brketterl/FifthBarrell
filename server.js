@@ -4,6 +4,8 @@ import {setupBuilder} from './flight-builder.js';
 import {setupStory} from './story.js';
 import {setupPlanner} from './planner.js';
 import http from 'node:http';
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
 import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
 import { setupAuth } from './auth.js';
 import { requestSecurity } from './request-security.js';
@@ -23,6 +25,21 @@ import {setupResearch} from './research.js';
 import {setupLabelAI} from './label-ai.js';
 import {loadOpenAIConfig} from './openai-config.js';
 
+const compress=promisify(gzip);
+async function sendState(req,res,state){
+  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Accept-Encoding'};
+  const json=JSON.stringify(state);
+  // Keep small responses and clients that decline gzip on the plain JSON path.
+  const accepts=(req.headers['accept-encoding']||'').split(',').some(item=>
+    /^gzip(?:\s*;\s*q\s*=\s*(?:1(?:\.0*)?|0\.\d*[1-9]\d*))?$/i.test(item.trim()));
+  let payload=json;
+  if(accepts&&json.length>=16384){
+    payload=await compress(json,{level:4});
+    headers['Content-Encoding']='gzip';
+  }
+  res.writeHead(200,headers);
+  res.end(payload);
+}
 const root = dirname(fileURLToPath(import.meta.url));
 export const ratings = ['Favorite', 'Daily Drinker', 'Just OK', 'Do not Buy Again'];
 export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowUnconfigured = false, accessPassword, requireAuth = false, publicOrigin, photoFetch, openaiLabel} = {}) {
@@ -342,7 +359,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
         }
         const guest=guests.project(user);
-        return send(res,200,{revision,guests:guest.people,guestLinks:guest.links,sightings:user?hunts.list(user.member_id):[],skips:db.prepare('SELECT * FROM flight_skips').all().concat(guest.skips),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all().concat(guest.attendance),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all().concat(guest.tastings),tastingStages,events:planner.project(events.all(),user),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
+        return await sendState(req,res,{revision,guests:guest.people,guestLinks:guest.links,sightings:user?hunts.list(user.member_id):[],skips:db.prepare('SELECT * FROM flight_skips').all().concat(guest.skips),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all().concat(guest.attendance),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all().concat(guest.tastings),tastingStages,events:planner.project(events.all(),user),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
       }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=planner.create(await body(req),user);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);

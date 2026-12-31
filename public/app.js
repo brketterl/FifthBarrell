@@ -1054,13 +1054,30 @@ function noteBody(t){
     ${canEdit?`<div class="member-actions"><button class="secondary" data-edit-tasting="${t.id}">Edit tasting</button><button class="danger" data-remove-tasting="${t.id}">Remove tasting</button></div>`:''}
   </article>`;
 }
+// Keep summaries searchable without constructing thousands of hidden note cards.
+let journalRows=[],journalIndex=new Map();
+function showJournalNotes(row){
+  if(!row||row.querySelector('[data-note]'))return;
+  const notes=journalRows[row.dataset.journalRow];
+  if(notes)row.insertAdjacentHTML('beforeend',notes.map(noteBody).join(''));
+}
+$('#tasting-history').addEventListener('toggle',e=>{
+  const row=e.target;
+  if(row.open&&row.hasAttribute('data-journal-row'))showJournalNotes(row);
+},true);
 function restoreNote(id){
+  if(tastingPanel==='journal'&&journalIndex.has(id)){
+    showJournalNotes($('#tasting-history [data-journal-row="'+journalIndex.get(id)+'"]'));
+  }
   const card=document.querySelector('#events-view > div:not([hidden]) [data-note="'+id+'"]');
   if(!card)return;
   for(let parent=card.closest('details');parent;parent=parent.parentElement.closest('details'))parent.open=true;
   card.scrollIntoView({block:'nearest'});
 }
+const journalText=new WeakMap();
 function renderJournal(){
+  journalRows=[];
+  journalIndex=new Map();
   const normalize=text=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/['’]/g,'');
   const query=normalize($('#journal-search').value.trim()),member=$('#taster-filter').value;
   const terms=query.split(/\s+/);
@@ -1071,10 +1088,15 @@ function renderJournal(){
     if(member&&String(t.member_id)!==member)continue;
     const p=pours.get(t.event_pour_id),e=events.get(p?.event_id);
     const title=e?.name||'Archived & independent';
-    const fields=[title,e?.event_date,p?.blind_label,owner(t.member_id),t.whiskey_name,t.distillery,t.release,t.tasted_on,t.setting,t.notes,
-      ...Object.keys(state.tastingStages).map(k=>t[k+'_notes']),...Object.values(t.flavors).flatMap(v=>Object.keys(v))];
     if(query){
-      const text=normalize(fields.join(' '));
+      let text=journalText.get(t);
+      if(text===undefined){
+        const fields=[title,e?.event_date,p?.blind_label,owner(t.member_id),t.whiskey_name,t.distillery,t.release,t.tasted_on,t.setting,t.notes,
+          ...Object.keys(state.tastingStages).map(k=>t[k+'_notes']),...Object.values(t.flavors).flatMap(v=>Object.keys(v))];
+        text=normalize(fields.join(' '));
+        // Each state refresh replaces the note objects, invalidating the search cache.
+        if(state.tastings.length>100)journalText.set(t,text);
+      }
       if(!terms.every(term=>text.includes(term)))continue;
     }
     count++;
@@ -1090,9 +1112,12 @@ function renderJournal(){
     <summary>${escape(g.title)} <small>${g.date?escape(g.date)+' · ':''} ${g.entries.size} pour${g.entries.size===1?'':'s'}</small></summary>
     ${[...g.entries.values()].map(({p,notes})=>{
       const t=notes[0];
-      return `<details class="pour-row" ${query&&count<6?'open':''}><summary>${escape(t.whiskey_name)}
+      const lazy=count>100;
+      const index=lazy?journalRows.push(notes)-1:null;
+      if(lazy)for(const note of notes)journalIndex.set(note.id,index);
+      return `<details class="pour-row" ${lazy?'data-journal-row="'+index+'"':''} ${query&&count<6?'open':''}><summary>${escape(t.whiskey_name)}
       <small>${escape([p?.blind_label,t.release,!key?t.tasted_on:null].filter(Boolean).map(v=>v+' · ').join(''))}${notes.length} tasted · ${meanScore(notes)}/10 avg</small></summary>
-      ${wishButton(p)}${notes.map(noteBody).join('')}</details>`;
+      ${wishButton(p)}${lazy?'':notes.map(noteBody).join('')}</details>`;
     }).join('')}</details>`).join('')||'<p class="empty">'+(state.tastings.length?'No matching notes. Try another search or member.':'Rate a pour in Flight to start your journal.')+'</p>';
 }
 const meanScore=notes=>notes.length?(notes.reduce((sum,t)=>sum+t.score,0)/notes.length).toFixed(1):'—';
