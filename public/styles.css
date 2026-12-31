@@ -871,3 +871,47 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
  .night-copy{animation:unveil-rise .32s ease-out}
  @keyframes night-orbit{from{transform:rotate(-60deg)}to{transform:rotate(0)}}
 }
+
+/* Society bottle hunting */
+#wishlist-nav{position:relative}
+#hunt-count{position:absolute;top:0;right:10%;background:#ffcf87;color:#301727;min-width:18px;padding:2px 5px;border:2px solid #2b1a28;font:bold 11px/1.25 system-ui;border-radius:18px}
+#hunt-feed{width:100%;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:19px;display:flex;text-align:left;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;margin:0 0 16px;overflow-wrap:anywhere}
+#hunt-feed.has-alert{background:radial-gradient(ellipse at bottom right,#8c4824,transparent 65%),linear-gradient(130deg,#241622,#57273c);color:#fff4df}
+#hunt-feed strong{font:22px/1.2 Georgia;letter-spacing:-.025em}
+#hunt-feed small,.hunt-latest small,.hunt-post small{display:block;font-size:14px;line-height:1.4;margin-top:5px}
+#hunt-feed.has-alert small,#hunt-feed.has-alert span:last-child{color:#ffda9e}
+#hunt-feed span:last-child{font-size:24px}
+#hunt-dialog{width:min(450px,calc(100% - 20px));padding:0 18px max(20px,env(safe-area-inset-bottom));max-width:none;max-height:92dvh;overscroll-behavior:contain;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);overflow-wrap:anywhere}
+.hunt-head{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;background:var(--paper);padding-block:10px}
+.hunt-head h2{font:28px Georgia;letter-spacing:-.035em;margin:0}
+#hunt-dialog .close{color:var(--wine);font-size:25px;min-width:44px}
+#hunt-dialog :is(button,input,summary),#wishes button{min-height:44px}
+#hunt-form,#spot-fields{border:0;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+#hunt-form h3,#hunt-history h3{margin:0;font:23px/1.14 Georgia;letter-spacing:-.025em}
+#hunt-form p{margin:0}
+#hunt-form label{font-size:15px;display:block;margin:0}
+#hunt-form input{display:block;width:100%;margin-top:6px;font-size:16px;min-width:0;max-width:100%;padding:12px}
+#hunt-photo{overflow:hidden;text-overflow:ellipsis}
+#hunt-dialog img{display:block;width:100%;max-height:44dvh;object-fit:contain;border-radius:14px;margin:10px 0}
+#hunt-save{position:sticky;bottom:0;min-height:50px}
+#hunt-error:empty,.hunt-row:empty{display:none}
+.hunt-post{background:var(--raised);border:1px solid var(--line);border-radius:17px;padding:16px;margin-block:12px}
+.hunt-post h3,.hunt-post .eyebrow{margin-bottom:10px!important;display:block}
+.hunt-post p{margin:4px 0}
+.hunt-post summary{display:flex;align-items:center;cursor:pointer;color:var(--wine);font-weight:600}
+.hunt-post summary:after{content:" +";margin-left:6px}
+.hunt-post details[open] summary:after{content:" −"}
+.hunt-row,.hunt-tools>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hunt-row button,.hunt-tools>div button{flex:1;padding:9px 12px;font-size:15px;white-space:normal}
+.hunt-tools{margin-block:12px}
+.hunt-latest{display:block;text-align:left;overflow-wrap:anywhere;background:var(--paper);color:var(--ink);width:100%;padding:12px;border:1px solid var(--line);border-radius:15px;font-size:16px}
+.hunt-target{display:inline-block;font-size:13px;font-weight:bold;margin:6px 0 2px;color:var(--wine)}
+.hunt-target.on-budget{background:#dff0db;color:#244e37;border-radius:9px;padding:5px 8px}
+.hunt-link{font-size:15px;color:var(--wine);border:none;background:transparent;padding:6px 0;font-weight:bold}
+#wishes .line{flex-wrap:wrap;gap:8px}
+#wishes .line h3{overflow-wrap:anywhere;margin-block:0}
+#wishes .member-actions{display:flex;flex-wrap:wrap;gap:8px}
+#wishes .member-actions button{font-size:14px;padding-inline:10px;white-space:normal}
+@media(max-width:380px){#hunt-dialog{padding-inline:14px}.hunt-head h2{font-size:24px}}
+#wishes [data-wish-group]{padding-top:16px}
+#hunt-dialog input::file-selector-button{border:0;background:var(--line);color:var(--ink);padding:7px 10px;border-radius:8px;margin-right:8px;font-size:14px}

@@ -10,6 +10,7 @@ import { searchCatalog, catalog } from './catalog.js';
 import { setupTastings, tastingStages } from './tasting.js';
 import { setupEvents } from './events.js';
 import {searchLabel} from './label-search.js';
+import {setupHunts} from './hunts.js';
 import {setupPhotos,readPhotoBytes} from './photos.js';
 import {setupRecommendations} from './recommendations.js';
 import {setupResearch} from './research.js';
@@ -61,6 +62,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
   const research=setupResearch(db,openaiLabel);
   const recommend=setupRecommendations(db,catalog,openaiLabel);
   const photos=setupPhotos(db,photoFetch);
+  const hunts=setupHunts(db,photos);
   const bottleColumns=new Set(db.prepare('PRAGMA table_info(bottles)').all().map(c=>c.name));
   for(const [name,type] of [['research_id','TEXT'],['stars','REAL CHECK(stars BETWEEN 0.5 AND 5 AND stars*2=CAST(stars*2 AS INTEGER))'],['catalog_id','TEXT'],['age_years','REAL'],['size_ml','REAL'],['release','TEXT'],['label','TEXT'],['expression','TEXT'],['photo_id','TEXT REFERENCES photos(id) ON DELETE SET NULL']])if(!bottleColumns.has(name))db.exec(`ALTER TABLE bottles ADD COLUMN ${name} ${type}`);
   // Preserve ratings from the original whole-star column while widening its constraint.
@@ -180,6 +182,20 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       const photoMatch=url.pathname.match(/^\/api\/photos\/([a-f0-9-]{36})$/);
       if(photoMatch&&['GET','HEAD'].includes(req.method)){const photo=photos.get(photoMatch[1]);if(!photo)return send(res,404,{error:'Photo not found.'});res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=86400','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:photo.data);}
       if(url.pathname==='/api/catalog/label' &&req.method==='POST')return send(res,200,{results:searchLabel((await body(req)).text)});
+      const sighting=url.pathname.match(/^\/api\/sightings(?:\/(\d+)(\/read)?)?$/);
+      if(sighting){
+        if(!user)return send(res,401,{error:'Sign in to see sightings.'});
+        const member=user.member_id,id=Number(sighting[1]);
+        if(!sighting[1]&&req.method==='POST')return send(res,201,hunts.spot(member,await body(req)));
+        if(id&&sighting[2]&&req.method==='PUT'){
+          hunts.read(member,id);
+          return send(res,200,{ok:true});
+        }
+        if(id&&!sighting[2]&&req.method==='DELETE'){
+          if(!hunts.remove(member,id))return send(res,403,{error:'Only the person who posted a sighting can remove it.'});
+          return send(res,200,{ok:true});
+        }
+      }
       const wish=url.pathname.match(/^\/api\/wishes(?:\/(\d+))?$/);
       if(wish){
         if(!user)return send(res,401,{error:'Sign in to manage your wishlist.'});
@@ -267,7 +283,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(!user||String(user.id)!==url.searchParams.get('account'))return send(res,403,{error:'Session changed.'});
           if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
         }
-        return send(res,200,{revision,skips:db.prepare('SELECT * FROM flight_skips').all(),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all(),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
+        return send(res,200,{revision,sightings:user?hunts.list(user.member_id):[],skips:db.prepare('SELECT * FROM flight_skips').all(),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all(),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
       }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
@@ -354,7 +370,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',

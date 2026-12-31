@@ -34,9 +34,30 @@ test('society can share picks while ownership stays with the signed-in member',a
   assert.notEqual(state.wishes[1].member_id,member.id);
   assert.equal(state.wishes[1].target,50.25);
   assert.equal(state.bottles.length,0);
+  const sighting={wish_id:first.data.id,name:pick.name,release:pick.release,price:'47.95',store:'Market',location:'Des Moines',member_id:1};
+  assert.equal((await call('sightings','',sighting)).status,401);
+  for(const invalid of [{price:0},{price:-9},{price:'3.456'},{store:' '},{location:''},{photo_id:'fake'},{release:'B'}])
+    assert.equal((await call('sightings',guest,{...sighting,...invalid})).status,400);
+  const posted=await call('sightings',guest,sighting);
+  assert.equal(posted.status,201);
+  assert.equal(posted.data.recipients,1);
+  const path='sightings/'+posted.data.id;
+  assert.equal((await call(path,host,null,'DELETE')).status,403);
+  assert.equal((await call('state',guest)).data.sightings[0].unread,false);
+  await call(path+'/read',guest,{},'PUT');
+  const notice=(await call('state',host)).data.sightings[0];
+  assert.equal(notice.unread,true);
+  assert.equal(notice.member_id,member.id);
+  assert.equal(notice.cents,4795);
+  await call(path+'/read',host,{},'PUT');
+  assert.equal((await call('state',host)).data.sightings[0].unread,false);
+  assert.equal((await call('sightings',guest,sighting)).data.recipients,1);
   assert.equal((await call(item,guest,pick,'PUT')).status,403);
   assert.equal((await call(item,guest,null,'DELETE')).status,403);
   assert.equal((await call(item,host,{...pick,release:'B'},'PUT')).status,200);
+  assert.equal((await call('state',host)).data.sightings[0].unread,false);
+  assert.equal((await call('sightings',host,{...sighting,release:'B'})).data.recipients,0);
+  assert.equal((await call(path,guest,null,'DELETE')).status,200);
   assert.equal((await call(item,host,null,'DELETE')).status,200);
   assert.equal((await call('state',guest)).data.wishes.length,1);
   const details={distillery:'Test Distillery',proof:101.5,year:2025,catalog_id:'test:1',age_years:8,size_ml:750,member_notes:'Private',price:99,photo_id:'not-a-photo'};
@@ -60,6 +81,7 @@ test('society can share picks while ownership stays with the signed-in member',a
   assert.equal(final.wishes.length,1);
   assert.equal(final.wishes[0].member_id,member.id);
   assert.equal(final.bottles.length,1);
+  assert.equal(final.sightings.length,2);
   assert.equal(final.bottles[0].proof,101.5);
   assert.equal(final.bottles[0].price,null);
   assert.equal((await call('wishes',host,{...pick,details:{proof:900}})).status,400);

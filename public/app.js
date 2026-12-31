@@ -1106,6 +1106,7 @@ function wishKey(w){
 }
 function renderWishes(){
   const query=$('#wish-search').value.trim().toLowerCase(),mine=$('#wish-filter').value;
+  window.hunting?.summary();
   const groups=new Map();
   for(const w of state.wishes||[]){
     if(mine&&w.member_id!==currentUser.member_id)continue;
@@ -1116,13 +1117,15 @@ function renderWishes(){
   }
   $('#wishes').innerHTML=[...groups.values()].map(list=>{
     const first=list[0];
+    const own=state.wishes.find(w=>w.member_id===currentUser.member_id&&wishKey(w)===wishKey(first));
     return `<article class="group" tabindex="-1" data-wish-group="${first.id}"><div class="line"><h3>${escape(first.name)} ${escape(first.release)}</h3>
-      ${list.some(w=>w.member_id===currentUser.member_id)?'':`<button class="secondary" data-copy="${first.id}">♡ Want it too</button>`}</div>
+      ${own?'':`<button class="secondary" data-copy="${first.id}">♡ Want it too</button>`}</div>
+      ${window.hunting?.actions(first,own)||''}
       ${list.map(w=>`<div class="tasting-card"><strong>${escape(owner(w.member_id))}</strong>${w.target==null?'':' · Target '+money(w.target)}
         ${w.details?'<small class="wish-spec">'+escape([w.details.distillery,w.details.proof==null?'':w.details.proof+' proof',w.details.year].filter(Boolean).join(' · '))+'</small>':''}
         ${w.details?.research_id?'<button type="button" class="secondary" data-profile="'+escape(w.details.research_id)+'">View bottle research</button>':''}
         ${w.note?'<p>'+escape(w.note)+'</p>':''}
-        ${w.member_id===currentUser.member_id?`<div class="member-actions"><button class="primary" data-acquire="${w.id}">Add to cabinet</button><button class="secondary" data-edit="${w.id}">Edit pick</button><button class="danger" data-drop="${w.id}">Remove pick</button></div>`:''}</div>`).join('')}</article>`;
+        ${w.member_id===currentUser.member_id?`<div class="member-actions"><button class="secondary" data-acquire="${w.id}">Add with details</button><button class="secondary" data-edit="${w.id}">Edit pick</button><button class="danger" data-drop="${w.id}">Remove pick</button></div>`:''}</div>`).join('')}</article>`;
   }).join('')||'<p class="empty">'+(query?'No picks match your search.':'Add a wish here or save a bottle from the cabinet or a tasting.')+'</p>';
 }
 $('#wish-search').oninput=renderWishes;

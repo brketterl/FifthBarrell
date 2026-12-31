@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fifth Barrel">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/reveal.js" defer></script><script src="/app.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/label-ai.js" defer></script><script type="module" src="/tonight.js"></script></head>
+<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/reveal.js" defer></script><script src="/app.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/hunting.js" defer></script><script src="/label-ai.js" defer></script><script type="module" src="/tonight.js"></script></head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="sprite"><symbol id="rocks" viewBox="0 0 300 310" fill="none">
 <defs>
@@ -43,7 +43,7 @@
 <a class="brand" href="/" aria-label="Fifth Barrel Society home"><span class="society-lockup"><img src="/logo.svg" alt="The Fifth Barrel" width="500" height="390"><small>Society</small></span></a><button class="nav active" id="home-nav" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Home</button>
 <button class="nav" id="cabinet-nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6M10 3v6c0 2-4 2-4 6v6h12v-6c0-4-4-4-4-6V3M7 15h10M7 18h10"/></svg>Cabinet</button>
 <button class="nav" id="events-nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18l-2 15H5ZM4 12q4-2 8 0t8 0M6 17h12"/></svg>Tastings</button>
-<button class="nav" id="wishlist-nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21 3.5 12.5C-2 6 6 0 12 7 18 0 26 6 20.5 12.5Z"/></svg>Wishlist</button>
+<button class="nav" id="wishlist-nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21 3.5 12.5C-2 6 6 0 12 7 18 0 26 6 20.5 12.5Z"/></svg>Wishlist<span id="hunt-count" hidden></span></button>
 <button class="nav" id="members-nav"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4q6 3 0 7m1 3q5 1 5 7"/></svg>Members</button>
 </nav>
 <main><header><a class="phone-brand" href="/" aria-label="Fifth Barrel Society home"><span class="phone-monogram" aria-hidden="true"><img src="/logo.svg" alt="" width="100" height="78"></span><span class="wordmark">Fifth Barrel<small>S O C I E T Y</small></span></a>
@@ -115,7 +115,8 @@
 <p id="note-count" role="status"></p><div id="tasting-history"></div></div>
 </section>
 <section id="wishlist-view" hidden>
-<div class="heading-row"><div><div class="eyebrow">SOCIETY PICKS</div><h1>Wishlist</h1><p class="intro">See who’s looking for each bottle.</p></div><button class="primary" id="new-wish">＋ Add a wish</button></div>
+<div class="heading-row"><div><div class="eyebrow">SOCIETY PICKS</div><h1>Wishlist</h1><p class="intro">Share shelf prices and see who’s looking.</p></div><button class="primary" id="new-wish">＋ Add a wish</button></div>
+<button type="button" id="hunt-feed" aria-haspopup="dialog" hidden></button>
 <div class="toolbar"><input type="search" id="wish-search" aria-label="Search wishlist" placeholder="Find a bottle or member"><select id="wish-filter" aria-label="Wishlist filter"><option value="">Everyone’s picks</option><option value="mine">My picks</option></select></div>
 <button type="button" class="secondary" id="wish-insights" aria-haspopup="dialog" aria-controls="society-dialog">Most wanted →</button><div id="wishes"></div>
 </section>
@@ -130,6 +131,26 @@
 <select id="storage-member" aria-label="Cabinet to analyze"></select>
 <button class="secondary" id="storage-sample" type="button" hidden>Preview with sample data</button>
 <div id="storage-body"></div>
+</dialog>
+<dialog id="hunt-dialog" aria-labelledby="hunt-title">
+<div class="hunt-head"><h2 id="hunt-title">Bottle hunting</h2><button type="button" class="icon-button close" aria-label="Close bottle hunting" autofocus>×</button></div>
+<div id="hunt-history" hidden></div>
+<form id="hunt-form" hidden>
+<h3 id="hunt-name"></h3>
+<p id="hunt-hint" class="help"></p>
+<fieldset id="spot-fields">
+<label>Store<input name="store" maxlength="120" required placeholder="Store name"></label>
+<label>Location<input name="location" maxlength="120" required placeholder="City or neighborhood"></label>
+</fieldset>
+<label><span id="hunt-price-label">Shelf price ($)</span><input name="price" type="number" min="0.01" max="9999999.99" step=".01" inputmode="decimal" placeholder="0.00"></label>
+<div id="hunt-photo-field">
+<label>Store photo · optional<input id="hunt-photo" type="file" accept="image/*"></label>
+<img id="hunt-preview" alt="Selected store photo" hidden>
+<button type="button" class="secondary" id="hunt-clear" hidden>Remove photo</button>
+</div>
+<p class="form-error" role="alert" id="hunt-error"></p>
+<button type="submit" class="primary" id="hunt-save">Share sighting</button>
+</form>
 </dialog>
 <dialog id="tonight" aria-labelledby="tonight-title">
 <div class="night-top"><h2 id="tonight-title">Tonight’s pour</h2><button type="button" class="icon-button close" aria-label="Close tonight’s pour" autofocus>×</button></div>

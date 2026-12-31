@@ -32,7 +32,7 @@ export function setupPhotos(db,fetcher=fetch){
  function info(row){return row?{id:row.id,url:'/api/photos/'+row.id,title:row.title,artist:row.artist,source_url:row.source_url,license:row.license,license_url:row.license_url,kind:row.kind,changes:'Resized and converted to WebP'}:null;}
  async function save(data,memberId,metadata){
   const encoded=await encodePhoto(data),id=randomUUID();
-  db.prepare("DELETE FROM photos WHERE created_at<datetime('now','-1 day') AND NOT EXISTS (SELECT 1 FROM bottles WHERE photo_id=photos.id)").run();
+  db.prepare("DELETE FROM photos WHERE created_at<datetime('now','-1 day') AND NOT EXISTS (SELECT 1 FROM bottles WHERE photo_id=photos.id) AND NOT EXISTS (SELECT 1 FROM sightings WHERE photo_id=photos.id)").run();
   db.prepare('INSERT INTO photos(id,member_id,data,title,artist,source_url,license,license_url,kind) VALUES(?,?,?,?,?,?,?,?,?)').run(id,memberId,encoded,metadata.title,metadata.artist,metadata.source_url,metadata.license,metadata.license_url,metadata.kind);
   return info(db.prepare('SELECT * FROM photos WHERE id=?').get(id));
  }
