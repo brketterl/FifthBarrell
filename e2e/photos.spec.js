@@ -4,7 +4,8 @@ import sharp from 'sharp';
 import {createApp} from '../server.js';
 async function expectContainedPhoto(container){
  const image=container.locator('.cabinet-photo');await expect(image).toBeVisible();
- const frame=await container.boundingBox(),photo=await image.boundingBox();
+ // Measure in a single layout pass, even during the card entrance animation.
+ const [frame,photo]=await container.evaluate(el=>[el,el.querySelector('.cabinet-photo')].map(node=>node.getBoundingClientRect().toJSON()));
  expect(photo.x).toBeGreaterThanOrEqual(frame.x);expect(photo.y).toBeGreaterThanOrEqual(frame.y);
  expect(photo.x+photo.width).toBeLessThanOrEqual(frame.x+frame.width+1);
  expect(photo.y+photo.height).toBeLessThanOrEqual(frame.y+frame.height+1);
@@ -23,7 +24,8 @@ test('members preview, save, replace and remove cabinet photos',async({page})=>{
   await page.locator('#cabinet-nav').click();
   await expect(page.locator('#bottles .cabinet-photo')).toHaveCount(1);expect(await page.locator('#bottles .cabinet-photo').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await expectContainedPhoto(page.locator('#bottles .bottle-art'));
-  const photoBox=await page.locator('#bottles .cabinet-photo').boundingBox(),bodyBox=await page.locator('#bottles .card-body').boundingBox();expect(photoBox.y+photoBox.height<=bodyBox.y+1||photoBox.x+photoBox.width<=bodyBox.x+1).toBe(true);
+  const [photoBox,bodyBox]=await page.locator('#bottles').evaluate(el=>['.cabinet-photo','.card-body'].map(selector=>el.querySelector(selector).getBoundingClientRect().toJSON()));
+  expect(photoBox.y+photoBox.height<=bodyBox.y+1||photoBox.x+photoBox.width<=bodyBox.x+1).toBe(true);
   await page.locator('#bottles').screenshot({path:`/tmp/fifth-barrel-cabinet-${test.info().project.name}.png`});
   await page.locator('[data-bottle]').click();await expectContainedPhoto(page.locator('#detail .bottle-art'));await page.locator('#edit-bottle').click();await page.locator('#bottle-image summary').click();
   await page.locator('#remove-photo').click();await page.locator('#bottle-form .close').last().click();

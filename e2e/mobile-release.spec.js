@@ -24,13 +24,13 @@ test('phone cabinet, wishlist, cross-tab drafts and live society scores',async({
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await page.click('#my-profile');
     await page.click('[data-appearance=light]');
-    await page.locator('#profile-dialog .close').click();
+    await page.locator('#profile-dialog').getByRole('button',{name:'Close',exact:true}).click();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme','light');
     await page.click('#my-profile');
     await page.click('[data-appearance=system]');
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    await page.locator('#profile-dialog .close').click();
+    await page.locator('#profile-dialog').getByRole('button',{name:'Close',exact:true}).click();
     await page.click('#home-palate');
     await page.click('#palate-example');
     await page.click('#find-picks');

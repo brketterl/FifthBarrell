@@ -42,7 +42,7 @@ projects:
             plan: starter
             buildCommand: npm ci && npm test
             startCommand: npm start
-            autoDeployTrigger: commit
+            autoDeployTrigger: checksPass
             healthCheckPath: /health
             disk:
               name: fifth-barrel-production-data
