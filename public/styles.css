@@ -1129,11 +1129,11 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 .passport-link{width:100%;padding:14px 16px;margin:4px 0 14px;border:1px solid #ad714c;background:linear-gradient(115deg,#301b2c,#683338);color:#ffdc99;border-radius:16px;font:22px Georgia;text-align:left;white-space:normal}
 .passport-link span{flex:1;color:#fff5e4}
 .passport-link small{display:block;color:#f1d4bd;font:14px/1.45 system-ui;margin-top:2px}
-#awards,#passport{width:min(540px,calc(100% - 18px));max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--ink);padding:0;border-radius:22px;overflow-wrap:anywhere;border:0}
+#complete-dialog,#awards,#passport{width:min(540px,calc(100% - 18px));max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--ink);padding:0;border-radius:22px;overflow-wrap:anywhere;border:0}
 .pass-head{background:#301b29;padding:14px 18px;position:sticky;z-index:2;top:0;border-bottom:1px dashed #ffcc8959}
 .pass-head .eyebrow,.pass-cover small{font:700 10px/1.5 system-ui;color:#ffcf8c;letter-spacing:.15em}
-#award-title,#passport-title{font:normal 28px Georgia;color:#fff1de;margin:2px 0}
-#awards .close,#passport .close{background:transparent;color:#ffe4c0;border:1px solid #ffdc9466;border-radius:50%;min-width:44px;height:44px;padding:0;font-size:26px}
+#complete-title,#award-title,#passport-title{font:normal 28px Georgia;color:#fff1de;margin:2px 0}
+#complete-dialog .close,#awards .close,#passport .close{background:transparent;color:#ffe4c0;border:1px solid #ffdc9466;border-radius:50%;min-width:44px;height:44px;padding:0;font-size:26px}
 #pass-content{padding:0 16px max(24px,env(safe-area-inset-bottom))}
 .pass-cover>div,.pass-entry>summary span,.pass-history button span{min-width:0}
 .pass-cover{overflow:clip;margin:0 -16px;padding:20px 18px 28px;background:radial-gradient(ellipse at bottom right,#984e25,transparent 70%),#301b29;color:#fff3da}
@@ -1246,3 +1246,21 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 .buy-choice button{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:6px 3px;white-space:normal;font-size:14px;line-height:1.25}
 .buy-choice button[aria-pressed=true]{background:#55263d;border-color:#55263d;color:#ffdfa5}
 .buy-choice[aria-busy=true] button{opacity:.65}
+#complete-open,#complete-list button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:14px;overflow-wrap:anywhere}
+#complete-open span:first-of-type,#complete-list button span:first-child{flex:1;min-width:0;font:20px/1.2 Georgia}
+#complete-open svg,#complete-open span:last-child,#complete-list button span:last-child{color:var(--wine);font-size:24px}
+#complete-open small,#complete-body small{display:block;font:14px/1.4 system-ui;color:var(--muted);margin:3px 0}
+#complete-body{padding:14px 18px max(24px,env(safe-area-inset-bottom))}
+#complete-dialog button,#complete-dialog select,#complete-find{min-height:46px;white-space:normal}
+#complete-body select,#complete-find{font-size:16px;width:100%;min-width:0}
+#complete-body h3{font:26px/1.15 Georgia;margin:16px 0 4px}
+#complete-body p,#complete-body ul{font-size:15px;line-height:1.5;margin:4px 0 14px}
+#complete-status:not(:empty){margin:16px 18px 0;color:var(--wine);font-weight:600}
+.fill-source{padding:14px;background:var(--paper);border-radius:14px;margin:12px 0}
+.fill-fact{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.fill-fact label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:10px 0;margin:0;min-height:54px}
+#complete-form input{height:24px;width:24px;min-height:0;flex:none;accent-color:var(--wine);margin:0}
+#complete-dialog a{color:var(--wine);font-size:14px;padding:12px 0}
+#complete-form button,.fill-ai button{width:100%;margin:12px 0 6px}
+#complete-form button:disabled{opacity:.55}
+.fill-ai{margin-top:14px;border-top:1px solid var(--line)}

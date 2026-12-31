@@ -1,3 +1,4 @@
+import {setupCompletion} from './completion.js';
 import {setupAwards} from './awards.js';
 import {setupPassport} from './passport.js';
 import {setupBuilder} from './flight-builder.js';
@@ -104,6 +105,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
   const planner=setupPlanner(db,events,builder);
   const catalogById=new Map(catalog.map(b=>[b.id,b]));
   const awards=setupAwards(db);
+  const complete=setupCompletion(db,catalogById,research,bottle,!!openaiLabel?.apiKey);
   const passport=setupPassport(db,catalogById);
   const withLabel=row=>({...row,...('photo_id' in row?{photo:photos.info(row.photo_id)}:{}),label:row.label??catalogById.get(row.catalog_id)?.label??'',expression:row.expression??catalogById.get(row.catalog_id)?.expression??''});
   const send = (res, status, body) => { res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify(body)); };
@@ -194,6 +196,8 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
         if(!user)return send(res,401,{error:'Sign in to see awards.'});
         return send(res,200,awards(user.member_id,req.method==='PUT'?await body(req,1024):undefined));
       }
+      const completion=url.pathname.match(/^\/api\/complete\/(\d+)$/);
+      if(completion)return await complete(req,res,user,Number(completion[1]),send,body);
       if(url.pathname==='/api/passport'&&['GET','PUT'].includes(req.method)){
         if(!user)return send(res,401,{error:'Sign in to see your passport.'});
         return send(res,200,req.method==='GET'?passport.read(user.member_id):passport.save(user.member_id,await body(req,4096)));
@@ -452,7 +456,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/timeline.js':'timeline.js','/awards.js':'awards.js','/passport.js':'passport.js','/builder.js':'builder.js','/lineup.js':'lineup.js','/activity.js':'activity.js','/feed.js':'feed.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/complete.js':'complete.js','/timeline.js':'timeline.js','/awards.js':'awards.js','/passport.js':'passport.js','/builder.js':'builder.js','/lineup.js':'lineup.js','/activity.js':'activity.js','/feed.js':'feed.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/qr.js':'qrcode-generator/dist/qrcode.js',
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
