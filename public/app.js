@@ -313,8 +313,8 @@ function renderEvents() {
     }).join('')||'<div class="empty"><h2>Choose your lineup.</h2><p>Add a pour from the cabinet or enter a whiskey manually.</p></div>'}</div>`;
     $('#add-pour').onclick=()=>showPourForm(selected);
     $('#remove-event').onclick=async()=>{
-      if(!confirm(`Remove “${selected.name}” and its flight? Tasting records will remain in the journal without the event link.`))return;
-      try{await api('events/'+selected.id,'DELETE');await refresh();toast('Event removed; tasting history preserved.');}catch(e){toast(e.message);}
+      if(!confirm(`Remove “${selected.name}” and its flight? Member notes stay in the journal. Guest scores and notes will be deleted.`))return;
+      try{await api('events/'+selected.id,'DELETE');await refresh();toast('Event removed. Member notes kept.');}catch(e){toast(e.message);}
     };
   }
   const filter=$('#taster-filter').value;
@@ -323,7 +323,7 @@ function renderEvents() {
   showPanel(tastingPanel);
 }
 function comparison(pours,tastings) {
-  return `<div class="collection-title"><h2>Compare the flight</h2></div><p class="help">Enjoyment is 1–10; descriptor intensity is 0–5. Averages use assessed values only; “—” means not assessed. These are your members’ observations, not published whiskey profiles.</p><div class="comparison-scroll"><table class="comparison"><thead><tr><th scope="col">Member / descriptor</th>${pours.map(p=>`<th scope="col">${escape(p.whiskey_name)}</th>`).join('')}</tr></thead><tbody>${state.members.concat(state.guests||[]).map(m=>{
+  return `<div class="collection-title"><h2>Compare the flight</h2></div><p class="help">Enjoyment is 1–10; descriptor intensity is 0–5. Averages use assessed values only; “—” means not assessed. These observations come from the people who tasted this flight.</p><div class="comparison-scroll"><table class="comparison"><thead><tr><th scope="col">Taster / descriptor</th>${pours.map(p=>`<th scope="col">${escape(p.whiskey_name)}</th>`).join('')}</tr></thead><tbody>${state.members.concat(state.guests||[]).map(m=>{
     if(!tastings.some(t=>t.member_id===m.id))return '';
     return `<tr><th scope="row">${escape(m.name)} · enjoyment</th>${pours.map(p=>{const t=tastings.find(t=>t.member_id===m.id&&t.event_pour_id===p.id);return `<td>${t?t.score+'/10':'—'}</td>`;}).join('')}</tr>`;
   }).join('')}${Object.entries(state.tastingStages).map(([stage,names])=>names.filter(name=>tastings.some(t=>typeof t.flavors[stage]?.[name]==='number')).map(name=>`<tr><th scope="row">${stageName(stage)} · ${escape(name)}</th>${pours.map(p=>{
@@ -613,8 +613,8 @@ $('#event-content').onclick=async e=>{
   if(skip){const id=Number(skip.dataset.skipPour);return changeSkip(id,hasSkipped(id),skip);}
   const button=e.target.closest('[data-taste-pour]');if(button){taste(state.pours.find(p=>p.id===Number(button.dataset.tastePour)));return;}
   const reveal=e.target.closest('[data-reveal-pour]');if(reveal){const pour=state.pours.find(p=>p.id===Number(reveal.dataset.revealPour));showPourForm(state.events.find(event=>event.id===pour.event_id),pour);return;}
-  const remove=e.target.closest('[data-remove-pour]');if(!remove||!confirm('Remove this pour from the flight? Its tasting history will remain in the journal.'))return;
-  try{await api('pours/'+remove.dataset.removePour,'DELETE');await refresh();toast('Pour removed; tastings preserved.');}catch(e){toast(e.message);}
+  const remove=e.target.closest('[data-remove-pour]');if(!remove||!confirm('Remove this pour from the flight? Member notes stay in the journal. Guest scores and notes for this pour will be deleted.'))return;
+  try{await api('pours/'+remove.dataset.removePour,'DELETE');await refresh();toast('Pour removed. Member notes kept.');}catch(e){toast(e.message);}
 };
 async function handleNote(e){
   const edit=e.target.closest('[data-edit-tasting]');if(edit){const t=state.tastings.find(t=>t.id===Number(edit.dataset.editTasting));taste(state.pours.find(p=>p.id===t.event_pour_id)??null,t);return;}

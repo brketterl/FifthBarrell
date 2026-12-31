@@ -36,6 +36,9 @@ test('guest links isolate sessions, pours and member access and expire when clos
   const [{code,expires}]=(await state()).guestLinks;
   assert.ok(expires>Date.now()&&expires<=Date.now()+21600000);
   assert.deepEqual((await state(guest)).guestLinks,[]);
+  const clock=t.mock.method(Date,'now',()=>expires+1);
+  assert.equal((await call('guest/preview','',{code})).status,403);
+  clock.mock.restore();
   const send=(action,params={})=>call('guest/'+action,'',{code,...params});
   assert.equal((await send('preview',{code:'wrong'})).status,403);
   assert.deepEqual((await send('preview')).data,{event:{id:event.id,name:'Blind night'}});
@@ -67,4 +70,7 @@ test('guest links isolate sessions, pours and member access and expire when clos
   await call(path+'/end',host,{},'DELETE');
   assert.equal((await send('preview',{code:fresh})).status,403);
   assert.equal((await state()).tastings[0].notes,'Honey');
+  await call(path,host,{},'DELETE');
+  assert.deepEqual((await state()).guests,[]);
+  assert.deepEqual((await state()).tastings,[]);
 });
