@@ -104,6 +104,14 @@ function renderLive(){
   $('#flight-sync').hidden=!!liveExample||!selectedEventId;
 }
 
+function previewFlightReveal(sample){
+  const demo=makeLiveExample();
+  demo.events[0].ended=sample.events[0].ended;
+  demo.pours.forEach((p,i)=>Object.assign(p,{revealed:1,whiskey_name:['Copper Ridge','Ember Creek','Orchard Reserve'][i]}));
+  demo.tastings=sample.tastings.map(t=>({...t,score:[7,9,8][t.event_pour_id-1]}));
+  presentReveal(demo.pours,demo,1,true);
+}
+
 function setupLive(){
   const preview=$('#live-example');
   if(['localhost','127.0.0.1','[::1]','fifth-barrel-testing-o606.onrender.com'].includes(location.hostname)){
@@ -116,11 +124,7 @@ function setupLive(){
     const action=button.dataset.liveAction;
     if(liveExample&&action!=='end'){
       if(action==='preview'){
-        const demo=makeLiveExample();
-        demo.events[0].ended=liveExample.events[0].ended;
-        demo.pours.forEach((p,i)=>Object.assign(p,{revealed:1,whiskey_name:['Copper Ridge','Ember Creek','Orchard Reserve'][i]}));
-        demo.tastings=liveExample.tastings.map(t=>({...t,score:[7,9,8][t.event_pour_id-1]}));
-        presentReveal(demo.pours,demo,1,true);return;
+        previewFlightReveal(liveExample);return;
       }
       if(action!=='simulate')return;
       const progress=flightProgress(liveExample,1,null);
@@ -149,7 +153,7 @@ function setupLive(){
           if(sample){
             event.ended=!event.ended;
             dialog.close();renderLive();
-            if(event.ended)$('#live-board [data-live-action=preview]').click();
+            if(event.ended)previewFlightReveal(sample);
             return;
           }
           await api('events/'+event.id+'/end',event.ended?'DELETE':'PUT',{});
