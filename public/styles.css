@@ -819,3 +819,12 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
  @keyframes unveil-beat{from{opacity:0;transform:scale(.84)}35%{opacity:1}to{transform:scale(1)}}
  @keyframes unveil-rise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
 }
+
+#end-flight{width:min(400px,calc(100% - 28px));max-width:none;padding:24px;box-sizing:border-box;color:var(--ink);background:var(--raised)}
+#end-flight h2{margin:0}
+#end-flight p{line-height:1.55}
+#end-flight button{width:100%;margin-top:10px;min-height:48px;font-size:16px}
+.live-actions:has([data-live-action=end],[data-live-action=skip]){display:grid;grid-template-columns:1fr 1fr}
+.live-actions:has([data-live-action=end],[data-live-action=skip]) button{padding:10px 8px;line-height:1.3}
+.live-actions:has([data-live-action=end],[data-live-action=skip]) button:first-child,.live-actions [data-live-action=end]{grid-column:1/-1}
+#live-board [data-live-action=undo]{margin-bottom:12px}

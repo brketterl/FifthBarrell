@@ -49,6 +49,15 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
     member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
     PRIMARY KEY(event_id,member_id)
   )`);
+  if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='ended'))
+    db.exec('ALTER TABLE events ADD COLUMN ended INTEGER NOT NULL DEFAULT 0');
+  db.exec(`CREATE TABLE IF NOT EXISTS flight_skips (
+    event_pour_id INTEGER NOT NULL REFERENCES pours(id) ON DELETE CASCADE,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    PRIMARY KEY(event_pour_id,member_id)
+  )`);
+  const pourFlight=db.prepare('SELECT e.ended FROM events e JOIN pours p ON p.event_id=e.id WHERE p.id=?');
+  const locked={error:'Scoring has ended. Ask the host to reopen the flight.'};
   const research=setupResearch(db,openaiLabel);
   const recommend=setupRecommendations(db,catalog,openaiLabel);
   const photos=setupPhotos(db,photoFetch);
@@ -210,11 +219,37 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           return send(res,201,{id:Number(saved.lastInsertRowid)});
         }
       }
+      const ending=url.pathname.match(/^\/api\/events\/(\d+)\/end$/);
+      if(ending&&['PUT','DELETE'].includes(req.method)){
+        if(!user)return send(res,401,{error:'Sign in to manage a flight.'});
+        const id=Number(ending[1]);
+        const flight=db.prepare('SELECT host_member_id FROM events WHERE id=?').get(id);
+        if(!flight)return send(res,404,{error:'Flight not found.'});
+        if(user.role!=='admin'&&flight.host_member_id!==user.member_id)return send(res,403,{error:'Only the host can end this flight.'});
+        if(req.method==='PUT'&&!db.prepare('SELECT 1 FROM pours WHERE event_id=?').get(id))
+          return send(res,409,{error:'Add a pour before ending this flight.'});
+        db.prepare('UPDATE events SET ended=? WHERE id=?').run(req.method==='PUT'?1:0,id);
+        return send(res,200,{ok:true});
+      }
+      const skip=url.pathname.match(/^\/api\/skips\/(\d+)$/);
+      if(skip&&['PUT','DELETE'].includes(req.method)){
+        if(!user)return send(res,401,{error:'Sign in to skip a pour.'});
+        const id=Number(skip[1]),flight=pourFlight.get(id);
+        if(!flight)return send(res,404,{error:'Pour not found.'});
+        if(flight.ended)return send(res,409,locked);
+        if(req.method==='PUT'){
+          if(db.prepare('SELECT 1 FROM tastings WHERE event_pour_id=? AND member_id=?').get(id,user.member_id))
+            return send(res,409,{error:'You already scored this pour.'});
+          db.prepare('INSERT OR IGNORE INTO flight_skips VALUES(?,?)').run(id,user.member_id);
+        }else db.prepare('DELETE FROM flight_skips WHERE event_pour_id=? AND member_id=?').run(id,user.member_id);
+        return send(res,200,{ok:true});
+      }
       const attendance=url.pathname.match(/^\/api\/attendance\/(\d+)$/);
       if(attendance&&['PUT','DELETE'].includes(req.method)){
         if(!user)return send(res,401,{error:'Please sign in to join a flight.'});
         const id=Number(attendance[1]);
         if(!db.prepare('SELECT 1 FROM events WHERE id=?').get(id))return send(res,404,{error:'Flight not found.'});
+        if(db.prepare('SELECT ended FROM events WHERE id=?').get(id).ended)return send(res,409,locked);
         const sql=req.method==='PUT'?'INSERT OR IGNORE INTO flight_attendance(event_id,member_id) VALUES(?,?)':
           'DELETE FROM flight_attendance WHERE event_id=? AND member_id=?';
         db.prepare(sql).run(id,user.member_id);
@@ -227,13 +262,15 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(!user||String(user.id)!==url.searchParams.get('account'))return send(res,403,{error:'Session changed.'});
           if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
         }
-        return send(res,200,{revision,attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all(),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
+        return send(res,200,{revision,skips:db.prepare('SELECT * FROM flight_skips').all(),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all(),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
       }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
       const eventPours=url.pathname.match(/^\/api\/events\/(\d+)\/pours$/);
       if (eventPours && req.method==='POST') {
-        const saved=events.addPour(Number(eventPours[1]),await body(req));
+        const input=await body(req);
+        if(db.prepare('SELECT ended FROM events WHERE id=?').get(Number(eventPours[1]))?.ended)return send(res,409,locked);
+        const saved=events.addPour(Number(eventPours[1]),input);
         return send(res,saved?201:404,saved||{error:'Event not found.'});
       }
       const pourMatch=url.pathname.match(/^\/api\/pours\/(\d+)$/);
@@ -243,15 +280,23 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
         return send(res,saved?200:404,saved||{error:'Pour not found.'});
       }
       if ((eventMatch||pourMatch) && req.method==='DELETE') {
+        if(pourMatch&&pourFlight.get(Number(pourMatch[1]))?.ended)return send(res,409,locked);
         const removed=eventMatch?events.remove(Number(eventMatch[1])):events.removePour(Number(pourMatch[1]));
         return send(res,removed?200:404,removed?{ok:true}:{error:'Event or pour not found.'});
       }
       const tastingMatch=url.pathname.match(/^\/api\/tastings\/(\d+)$/);
       if ((url.pathname==='/api/tastings' && req.method==='POST') || (tastingMatch && req.method==='PUT')) {
-        const saved=tastings.save(await body(req),tastingMatch?Number(tastingMatch[1]):null);
+        const input=await body(req);
+        const previous=tastingMatch&&db.prepare('SELECT event_pour_id FROM tastings WHERE id=?').get(Number(tastingMatch[1]));
+        if((previous?.event_pour_id&&pourFlight.get(previous.event_pour_id)?.ended)||
+          (input.event_pour_id&&pourFlight.get(Number(input.event_pour_id))?.ended))return send(res,409,locked);
+        const saved=tastings.save(input,tastingMatch?Number(tastingMatch[1]):null);
+        if(saved&&input.event_pour_id)db.prepare('DELETE FROM flight_skips WHERE event_pour_id=? AND member_id=?').run(Number(input.event_pour_id),Number(input.member_id));
         return send(res,saved?(tastingMatch?200:201):404,saved||{error:'Tasting not found.'});
       }
       if (tastingMatch && req.method==='DELETE') {
+        const previous=db.prepare('SELECT event_pour_id FROM tastings WHERE id=?').get(Number(tastingMatch[1]));
+        if(previous?.event_pour_id&&pourFlight.get(previous.event_pour_id)?.ended)return send(res,409,locked);
         const removed=tastings.remove(Number(tastingMatch[1]));
         return send(res,removed?200:404,removed?{ok:true}:{error:'Tasting not found.'});
       }

@@ -631,3 +631,32 @@ test('blind standings wait for identities, preserve ties and keep private data o
   assert.equal(run('state.tastings.pop();podiumCard(blindStandings(state,1,1))'),null);
   assert.equal(run('state.events[0].blind_mode=0;blindStandings(state,1,1)'),null);
 });
+
+test('a skipped pour advances the member without a rating and early close counts only submitted scores',()=>{
+  const {run}=harness();
+  run(`
+    state=makeLiveExample();currentUser={member_id:3,role:'admin'};
+    state.skips=[{event_pour_id:2,member_id:3}];
+    state.pours.forEach(p=>p.whiskey_name='Mystery');
+    state.tastings.forEach(t=>t.score=t.event_pour_id===2?9:7);
+    const playing=flightProgress(state,1,3);
+  `);
+  assert.equal(run('playing.skipped'),1);
+  assert.equal(run('playing.next.id'),3);
+  assert.equal(run('nextPour(state.pours[0],3).id'),3);
+  assert.equal(run('flightStatus(state.events[0]).next.id'),3);
+  assert.match(run('liveCard(playing,false)'),/6 scores saved · 1 skipped · 5 missing/);
+  assert.match(run('liveCard(playing,false)'),/End flight &amp; reveal/);
+  run("state.events[0].ended=1;const closed=flightProgress(state,1,3)");
+  assert.equal(run('closed.complete'),true);
+  assert.equal(run('closed.finished'),1);
+  assert.equal(run('closed.next'),null);
+  assert.doesNotMatch(run('liveCard(closed,false)'),/Everyone finished|Skip this pour|Taste pour|Undo skip/);
+  assert.equal(run('blindStandings(state,1,3)'),null);
+  run("state.pours.forEach(p=>p.revealed=1);const final=blindStandings(state,1,3)");
+  assert.equal(run('final.leaders[0].average'),9);
+  assert.equal(run('final.leaders[0].count'),2);
+  assert.equal(run('final.leaders[0].mine'),undefined);
+  assert.equal(run('podiumCard(final).rows.length'),2);
+  assert.equal(run('state.events[0].ended=0;podiumCard(blindStandings(state,1,3))'),null);
+});

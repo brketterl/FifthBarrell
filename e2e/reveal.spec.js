@@ -60,3 +60,59 @@ test('host and live viewer see only published pours, then compare and download t
     await viewer.close();
   }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));app.close();}
 });
+
+test('phone host can skip, undo, cancel closing, end early and reopen a blind flight',async({page})=>{
+  const app=createApp(':memory:'),server=http.createServer(app.handler);
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+server.address().port;
+  const post=async(path,data)=>{
+    const response=await page.request.post(base+'/api/'+path,{data});
+    expect(response.ok(),path).toBeTruthy();
+    return response.json();
+  };
+  try{
+    await post('auth/setup',{name:'Host',email:'host@example.com',password:'test'});
+    const event=await post('events',{name:'Last call',event_date:'2026-12-30',tasting_mode:'blind'});
+    for(const whiskey_name of ['A','B'])await post('events/'+event.id+'/pours',{whiskey_name});
+    await page.setViewportSize({width:320,height:568});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto(base);
+    await page.click('#events-nav');
+    await page.click('[data-panel=live]');
+    await page.click('#live-example');
+    await page.click('[data-live-action=end]');
+    await page.click('#end-confirm');
+    await expect(page.locator('#unveil-body')).toContainText('Ember Creek');
+    await page.click('#unveil-action');
+    await page.click('#live-example');
+    await page.click('[data-live-action=join]');
+    await page.click('[data-live-action=skip]');
+    await expect(page.locator('#live-board')).toContainText('1 skipped');
+    await page.click('#live-board details:first-of-type summary');
+    await page.click('[data-live-action=undo]');
+    await expect(page.locator('[data-live-action=taste]')).toContainText('Taste pour 1');
+    await page.click('[data-panel=flight]');
+    await page.locator('[data-skip-pour]').first().click();
+    await expect(page.locator('.flight-card').first()).toContainText('Undo skip');
+    await page.click('[data-panel=live]');
+    await expect(page.locator('[data-live-action=taste]')).toContainText('Taste pour 2');
+    await page.click('[data-live-action=end]');
+    await expect(page.locator('#end-summary')).toContainText('1 outstanding · 1 skipped');
+    await page.click('#end-cancel');
+    await expect(page.locator('[data-live-action=taste]')).toBeVisible();
+    await page.click('[data-live-action=end]');
+    await page.click('#end-confirm');
+    await expect(page.locator('#pour-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await page.click('#events-nav');
+    await expect(page.locator('[data-taste-pour]')).toHaveCount(0);
+    await page.click('[data-panel=live]');
+    await expect(page.locator('#live-board')).toContainText('Flight ended');
+    await expect(page.locator('[data-live-action=reveal]')).toBeVisible();
+    await page.click('[data-live-action=end]');
+    await page.click('#end-confirm');
+    await expect(page.locator('[data-live-action=taste]')).toContainText('Taste pour 2');
+    expect((await (await page.request.get(base+'/api/state')).json()).tastings).toEqual([]);
+  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));app.close();}
+});

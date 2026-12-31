@@ -181,6 +181,11 @@
 </form></dialog>
 <dialog id="member-dialog"><form id="member-form"><div class="dialog-header"><div><div class="eyebrow">PULL UP A CHAIR</div><h2>Add a member</h2></div><button type="button" class="icon-button close" aria-label="Close">×</button></div><label>Member name *<input name="name" required maxlength="100" placeholder="Full name"></label><p class="form-error" id="member-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary close">Cancel</button><button class="primary" type="submit">Add member</button></div></form></dialog>
 <dialog id="event-dialog"><form id="event-form"><div class="dialog-header"><div><div class="eyebrow">PULL UP A CHAIR</div><h2>Create a tasting event</h2></div><button type="button" class="icon-button close" aria-label="Close">×</button></div><div class="form-grid"><label class="wide">Event name *<input name="name" required maxlength="250" placeholder="Friday night bourbon flight"></label><label>Tasting style<select name="tasting_mode"><option value="open">Open-label tasting</option><option value="blind">Blind tasting — reveal at the end</option></select></label><label>Event date *<input name="event_date" type="date" required></label><label>Location<input name="location" maxlength="250" placeholder="Where are we gathering?"></label></div><p class="form-error" id="event-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary close">Cancel</button><button class="primary" type="submit">Create event</button></div></form></dialog>
+<dialog id="end-flight" aria-labelledby="end-title" aria-describedby="end-summary">
+<h2 id="end-title">Ready to end the flight?</h2><p id="end-summary"></p>
+<button type="button" id="end-cancel" class="secondary close" autofocus>Continue tasting</button>
+<button type="button" id="end-confirm" class="primary">End flight</button>
+</dialog>
 <dialog id="unveil" aria-labelledby="unveil-title">
 <button class="close" type="button" aria-label="Close reveal">×</button>
 <h2 class="eyebrow" id="unveil-title">The blind reveal</h2>
