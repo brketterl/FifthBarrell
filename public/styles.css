@@ -1219,3 +1219,23 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
   #tasting-form .taste-footer{padding-top:5px}
   #tasting-form #quick-note{min-height:46px;height:3.5em}
 }
+#bottle-history{margin:18px 0;padding:0 14px 14px;border:1px solid var(--line);border-radius:19px;background:var(--paper);overflow:hidden;overflow-wrap:anywhere}
+.history-heading{margin:0 -14px 12px;padding:16px;background:radial-gradient(ellipse at 95% 125%,#9e552a,transparent 65%),#351f30;color:#ffeacf}
+#bottle-history h3{margin:0;color:inherit;font:25px Georgia}
+#bottle-history .history-heading p{margin:5px 0 0;color:#ffd792;font-size:15px}
+.history-switch{display:grid;grid-template-columns:1fr 1.2fr;border-radius:14px;background:var(--panel);padding:3px}
+#bottle-history button{min-height:44px;white-space:normal}
+.history-switch button{background:transparent;padding:5px;border:0;color:var(--muted);border-radius:12px;font-size:14px}
+.history-switch button[aria-pressed=true]{color:#fff3dc;background:#57293e}
+#bottle-history ol{list-style:none;margin:12px 0;padding:0}
+#bottle-history li{position:relative;margin-left:5px;border-left:1px solid var(--line);padding-left:15px}
+#bottle-history li:before{content:'';position:absolute;left:-5px;top:16px;background:#d59952;border:2px solid var(--paper);width:7px;height:7px;border-radius:50%}
+#bottle-history li button{width:100%;background:transparent;color:var(--ink);border:0;text-align:left;padding:10px 0;display:flex;gap:6px;align-items:baseline;justify-content:space-between}
+#bottle-history li button>span{min-width:0}
+#bottle-history time{font:18px Georgia}
+#bottle-history small{display:block;font:14px/1.4 system-ui;color:var(--muted);margin-top:4px}
+#bottle-history b{font-size:15px;white-space:nowrap;color:var(--wine)}
+.history-impression{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:15px/1.4 system-ui;margin-top:4px}
+#history-more,#log-bottle{width:100%;margin-top:6px}
+#bottle-history .history-help{font-size:13px;text-align:center;margin-top:9px}
+@media(prefers-reduced-motion:no-preference){#bottle-history ol{animation:rise-in .24s ease-out}}

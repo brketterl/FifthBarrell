@@ -271,7 +271,8 @@ $('#bottle-form').onsubmit=async e=>{
 };
 function detail(id) {
   const b=state.bottles.find(b=>b.id===id); if(!b)return;
-  $('#detail').innerHTML=`<div class="dialog-header"><div><div class="eyebrow">${escape(b.distillery||'THE COLLECTION')}</div><h2>${escape(b.name)}</h2></div><button class="icon-button" id="close-detail" aria-label="Close">×</button></div><div class="bottle-art detail-art"><span class="badge">${escape(b.rating||'No preference tag')}</span>${art(b)}</div>${b.photo?'<p class="cabinet-photo-credit">'+photoCredit(b.photo)+'</p>':''}${starRating(b)}<button class="secondary" id="wish-bottle">♡ Add to wishlist</button><div class="details-grid"><div><small>Member</small><strong>${escape(owner(b.member_id))}</strong></div><div><small>Label name</small><strong>${escape(b.label||'Not recorded')}</strong></div><div><small>Expression</small><strong>${escape(b.expression||'Not recorded')}</strong></div><div><small>Batch / release</small><strong>${escape(b.release||'—')}</strong></div><div><small>Proof</small><strong>${b.proof??'—'}</strong></div><div><small>Age statement</small><strong>${b.age_years==null?'—':b.age_years+' years'}</strong></div><div><small>Bottle size</small><strong>${b.size_ml==null?'—':b.size_ml+' mL'}</strong></div><div><small>Release year</small><strong>${b.year??'—'}</strong></div><div><small>Purchase price</small><strong>${b.price==null?'—':money(b.price)}</strong></div><div><small>Amount left</small><strong>${b.remaining}%</strong></div></div>${meter(b.remaining)}<div class="notes"><h3>Bourbon / tasting notes</h3><p>${escape(b.bourbon_notes||'No tasting notes yet.')}</p></div><div class="notes"><h3>Member notes</h3><p>${escape(b.member_notes||'No member notes yet.')}</p></div><div class="detail-actions"><button class="danger" id="delete-bottle">Remove bottle</button><button class="primary" id="edit-bottle">Edit bottle</button></div>`;
+  $('#detail').innerHTML=`<div class="dialog-header"><div><div class="eyebrow">${escape(b.distillery||'THE COLLECTION')}</div><h2>${escape(b.name)}</h2></div><button class="icon-button" id="close-detail" aria-label="Close">×</button></div><div class="bottle-art detail-art"><span class="badge">${escape(b.rating||'No preference tag')}</span>${art(b)}</div>${b.photo?'<p class="cabinet-photo-credit">'+photoCredit(b.photo)+'</p>':''}${starRating(b)}<section id="bottle-history" aria-label="Tasting timeline"></section><button class="secondary" id="wish-bottle">♡ Add to wishlist</button><div class="details-grid"><div><small>Member</small><strong>${escape(owner(b.member_id))}</strong></div><div><small>Label name</small><strong>${escape(b.label||'Not recorded')}</strong></div><div><small>Expression</small><strong>${escape(b.expression||'Not recorded')}</strong></div><div><small>Batch / release</small><strong>${escape(b.release||'—')}</strong></div><div><small>Proof</small><strong>${b.proof??'—'}</strong></div><div><small>Age statement</small><strong>${b.age_years==null?'—':b.age_years+' years'}</strong></div><div><small>Bottle size</small><strong>${b.size_ml==null?'—':b.size_ml+' mL'}</strong></div><div><small>Release year</small><strong>${b.year??'—'}</strong></div><div><small>Purchase price</small><strong>${b.price==null?'—':money(b.price)}</strong></div><div><small>Amount left</small><strong>${b.remaining}%</strong></div></div>${meter(b.remaining)}<div class="notes"><h3>Bottle notes</h3><p>${escape(b.bourbon_notes||'No bottle notes yet.')}</p></div><div class="notes"><h3>Member notes</h3><p>${escape(b.member_notes||'No member notes yet.')}</p></div><div class="detail-actions"><button class="danger" id="delete-bottle">Remove bottle</button><button class="primary" id="edit-bottle">Edit bottle</button></div>`;
+  renderBottleHistory(b);
   $('#wish-bottle').onclick=()=>openWish(b);
   if(b.research_id)$('#detail .detail-actions').insertAdjacentHTML('beforebegin','<button type="button" class="secondary" data-profile="'+escape(b.research_id)+'">View bottle research</button>');
   $('#close-detail').onclick=()=>$('#detail-dialog').close();
@@ -536,9 +537,9 @@ $('#close-taste').onclick=closeTaste;
 $('#discard-draft').onclick=()=>{
   if(!confirm('Discard this draft and return to the original tasting?'))return;
   removeDraft();
-  const {pour,existing}=tastingContext;
+  const {pour,existing,cabinet}=tastingContext;
   tasteDialog.close();
-  taste(pour,existing);
+  taste(pour,existing,cabinet);
 };
 function clearTasteDrafts(expiredOnly=false){
   for(const store of draftStores())try{
@@ -551,20 +552,20 @@ function clearTasteDrafts(expiredOnly=false){
   }catch{}
 }
 
-function taste(pour,existing=null) {
+function taste(pour,existing=null,cabinet=null) {
   if(!state.members.length){toast('Add society members before recording their tastings.');view(true);memberDialog();return;}
-  tastingContext={pour,existing};const f=$('#tasting-form');f.reset();
+  tastingContext={pour,existing,cabinet};const f=$('#tasting-form');f.reset();
   f.elements.member_id.innerHTML=state.members.map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('');
   f.elements.tasted_on.value=existing?.tasted_on||state.events.find(e=>e.id===pour?.event_id)?.event_date||localDate();
   if(currentUser)f.elements.member_id.value=currentUser.member_id;
   if(existing)for(const key of ['member_id','score','setting','notes'])f.elements[key].value=existing[key]??'';
-  const identity=pour||existing;
+  const identity=pour||existing||cabinet;
   $('#tasting-whiskey').textContent=[identity.whiskey_name,identity.release].filter(Boolean).join(' · ');
   $('#guided-stages').innerHTML=Object.entries(state.tastingStages).map(([stage,names],i)=>`<fieldset class="tasting-stage"><legend>${i+1}. ${stageName(stage)}</legend><p class="help">${stageHelp[stage]}</p><details><summary>Explore flavor intensities (optional)</summary><div class="descriptor-grid">${names.map(name=>`<label>${escape(name)}<select data-stage="${stage}" data-descriptor="${escape(name)}"><option value="">Not assessed</option>${[0,1,2,3,4,5].map(n=>`<option value="${n}"${existing?.flavors[stage]?.[name]===n?' selected':''}>${n}${n===0?' · Absent':n===5?' · Very strong':''}</option>`).join('')}</select></label>`).join('')}</div></details><label>Your ${stage} notes<textarea name="${stage}_notes" rows="2" maxlength="10000">${escape(existing?.[stage+'_notes']??'')}</textarea></label></fieldset>`).join('');
   const flight=pour?state.pours.filter(p=>p.event_id===pour.event_id):[];
   const position=flight.findIndex(p=>p.id===pour?.id);
-  $('#tasting-title').textContent=(existing?'Edit tasting':'Taste this pour')+(position<0?'':' · '+(position+1)+' of '+flight.length);
-  tastingContext.key=['fb:taste',currentUser.id,currentUser.member_id,pour?.event_id,pour?.id,existing?.id].join(':');
+  $('#tasting-title').textContent=(existing?'Edit tasting':cabinet?'Cabinet tasting':'Taste this pour')+(position<0?'':' · '+(position+1)+' of '+flight.length);
+  tastingContext.key=['fb:taste',currentUser.id,currentUser.member_id,pour?.event_id,pour?.id,cabinet?'bottle-'+cabinet.bottle_id:existing?.id].join(':');
   tastingContext.identity=JSON.stringify(identity.blind_label?['blind',identity.blind_label]:['open',identity.whiskey_name,identity.release]);
   tastingContext.base=JSON.stringify(readTaste());
   $('#draft-info').hidden=true;
@@ -589,7 +590,7 @@ function taste(pour,existing=null) {
 tasteForm.onsubmit=async e=>{
   e.preventDefault();
   if(tastingContext.saving)return;
-  const {pour,existing}=tastingContext,identity=pour||existing;
+  const {pour,existing,cabinet}=tastingContext,identity=pour||existing||cabinet;
   const data=readTaste(),advance=e.submitter===$('#next-taste');
   const payload={...data,whiskey_name:identity.whiskey_name,distillery:identity.distillery,
     release:identity.release,proof:identity.proof,bottle_id:identity.bottle_id,event_pour_id:pour?.id??null};
@@ -619,6 +620,16 @@ tasteForm.onsubmit=async e=>{
     for(const button of tasteForm.querySelectorAll('[type=submit]'))button.disabled=false;
   }
   tasteDialog.close();
+  if(cabinet){
+    const bottle=state.bottles.find(b=>b.id===cabinet.bottle_id);
+    if(bottle&&$('#detail-dialog').open){
+      renderBottleHistory(bottle);
+      $('#log-bottle').focus({preventScroll:true});
+      $('#bottle-history').scrollIntoView({block:'nearest'});
+    }
+    toast('Tasting saved to your journal.');
+    return;
+  }
   const next=advance&&nextPour(pour,data.member_id);
   if(next){
     taste(next);
@@ -1284,7 +1295,7 @@ $('#auth-form').onsubmit=async e=>{e.preventDefault();const button=e.target.quer
 $('#sign-out').onclick=async()=>{try{await api('auth/logout','POST',{});clearTasteDrafts();location.reload();}catch(e){toast(e.message);}};
 // Apply ownership controls after renders and when opening a form.
 const originalRenderEvents=renderEvents;renderEvents=function(){originalRenderEvents();applyPermissions();};
-const originalTaste=taste;taste=function(pour,existing=null){const own=currentUser&&state.tastings.find(t=>t.event_pour_id===pour?.id&&t.member_id===currentUser.member_id);originalTaste(pour,existing||own);applyPermissions();};
+const originalTaste=taste;taste=function(pour,existing=null,cabinet=null){const own=pour&&currentUser&&state.tastings.find(t=>t.event_pour_id===pour?.id&&t.member_id===currentUser.member_id);originalTaste(pour,existing||own,cabinet);applyPermissions();};
 const originalDetail=detail;detail=function(id){originalDetail(id);if(currentUser&&currentUser.role!=='admin'&&state.bottles.find(b=>b.id===id)?.member_id!==currentUser.member_id){$('#delete-bottle').hidden=true;$('#edit-bottle').hidden=true;}};
 
 $('#my-profile').onclick=()=>{
