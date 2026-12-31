@@ -21,7 +21,7 @@ function flightProgress(source,eventId,viewer){
     pour.done.add(s.member_id);
   }
   const skipped=pours.reduce((sum,p)=>sum+p.skipped.size,0);
-  const people=source.members.filter(m=>joined.has(m.id)).map(m=>({
+  const people=source.members.concat(source.guests||[]).filter(m=>joined.has(m.id)).map(m=>({
     id:m.id,name:m.name,done:pours.filter(p=>p.done.has(m.id)).length
   })).sort((a,b)=>Number(b.id===viewer)-Number(a.id===viewer)||a.name.localeCompare(b.name));
   const total=people.length*pours.length,done=people.reduce((sum,m)=>sum+m.done,0);
@@ -99,6 +99,8 @@ function renderLive(){
     if(action)panel.querySelector('[data-live-action="'+action+'"]')?.focus({preventScroll:true});
     if(focused)panel.querySelector('[data-expand="'+focused+'"] summary')?.focus({preventScroll:true});
   }
+  $('#open-display').hidden=!progress;
+  window.flightDisplay?.controls(progress,!!liveExample);
   $('#live-example').textContent=liveExample?'Exit sample':'Try a sample flight';
   $('#flight-tools').hidden=!!liveExample;
   $('#flight-sync').hidden=!!liveExample||!selectedEventId;

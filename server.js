@@ -10,6 +10,7 @@ import { searchCatalog, catalog } from './catalog.js';
 import { setupTastings, tastingStages } from './tasting.js';
 import { setupEvents } from './events.js';
 import {searchLabel} from './label-search.js';
+import {setupGuests} from './guests.js';
 import {setupHunts} from './hunts.js';
 import {setupPhotos,readPhotoBytes} from './photos.js';
 import {setupRecommendations} from './recommendations.js';
@@ -72,6 +73,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       UPDATE bottles SET stars=legacy_stars; COMMIT;`);
   }
   const auth=setupAuth(db,security);
+  const guests=setupGuests(db);
   const catalogById=new Map(catalog.map(b=>[b.id,b]));
   const withLabel=row=>({...row,...('photo_id' in row?{photo:photos.info(row.photo_id)}:{}),label:row.label??catalogById.get(row.catalog_id)?.label??'',expression:row.expression??catalogById.get(row.catalog_id)?.expression??''});
   const send = (res, status, body) => { res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify(body)); };
@@ -129,6 +131,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
         const header=req.headers.authorization||'';
         const supplied=/^Basic [A-Za-z0-9+/]+=*$/i.test(header)?Buffer.from(header.slice(6),'base64').toString('utf8'):'';
         if(!timingSafeEqual(digest(supplied),expectedAuth)){res.writeHead(401,{'WWW-Authenticate':'Basic realm="Fifth Barrel Society", charset="UTF-8"','Cache-Control':'no-store'});return res.end('Sign in with the society username and shared password.');}
+      }
+      const guestAction=url.pathname.match(/^\/api\/guest\/(preview|join|state|save)$/);
+      if(guestAction&&req.method==='POST'){
+        if(!auth.enabled()||!security.acceptsOrigin(req))return send(res,403,{error:'Access denied.'});
+        return guests.handle(guestAction[1],await body(req,4096),(status,value)=>send(res,status,value));
       }
       if(await auth.handle(req,res,url,body,send))return;
       const user=auth.user(req);
@@ -240,6 +247,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           return send(res,201,{id:Number(saved.lastInsertRowid)});
         }
       }
+      const guestAccess=url.pathname.match(/^\/api\/events\/(\d+)\/guests$/);
+      if(guestAccess&&['PUT','DELETE'].includes(req.method)){
+        guests.manage(Number(guestAccess[1]),user,req.method==='PUT');
+        return send(res,200,{ok:true});
+      }
       const ending=url.pathname.match(/^\/api\/events\/(\d+)\/end$/);
       if(ending&&['PUT','DELETE'].includes(req.method)){
         if(!user)return send(res,401,{error:'Sign in to manage a flight.'});
@@ -283,7 +295,8 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           if(!user||String(user.id)!==url.searchParams.get('account'))return send(res,403,{error:'Session changed.'});
           if(url.searchParams.get('since')===revision)return send(res,200,{unchanged:true});
         }
-        return send(res,200,{revision,sightings:user?hunts.list(user.member_id):[],skips:db.prepare('SELECT * FROM flight_skips').all(),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all(),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all(),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
+        const guest=guests.project(user);
+        return send(res,200,{revision,guests:guest.people,guestLinks:guest.links,sightings:user?hunts.list(user.member_id):[],skips:db.prepare('SELECT * FROM flight_skips').all().concat(guest.skips),attendance:db.prepare('SELECT event_id,member_id FROM flight_attendance').all().concat(guest.attendance),wishes:db.prepare('SELECT * FROM wishes ORDER BY id DESC').all().map(w=>({...w,details:JSON.parse(w.details)})),members:db.prepare('SELECT m.*,a.role FROM members m LEFT JOIN accounts a ON a.member_id=m.id ORDER BY m.name COLLATE NOCASE').all(),bottles:db.prepare('SELECT * FROM bottles ORDER BY created_at DESC,id DESC').all().map(withLabel),tastings:tastings.all().concat(guest.tastings),tastingStages,events:events.all(),pours:events.pours().map(p=>({...withLabel(p),category:p.revealed?catalogById.get(p.catalog_id)?.category||'':''}))});
       }
       if (url.pathname==='/api/events' && req.method==='POST') {const saved=events.create(await body(req));if(user)db.prepare('UPDATE events SET host_member_id=? WHERE id=?').run(user.member_id,saved.id);return send(res,201,saved);}
       const eventMatch=url.pathname.match(/^\/api\/events\/(\d+)$/);
@@ -370,8 +383,9 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
+        '/vendor/qr.js':'qrcode-generator/dist/qrcode.js',
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',
         '/vendor/lang/eng.traineddata.gz':'@tesseract.js-data/eng/4.0.0/eng.traineddata.gz'

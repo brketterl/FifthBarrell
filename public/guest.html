@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="theme-color" content="#241622"><meta name="referrer" content="no-referrer">
+<title>Guest tasting · Fifth Barrel Society</title>
+<link rel="stylesheet" href="/styles.css"><script src="/guest.js" defer></script>
+</head><body id="guest-page">
+<div class="guest-shell">
+<img src="/logo.svg" alt="Fifth Barrel" width="110">
+<div class="eyebrow">Guest tasting</div><h1 id="guest-title">Opening flight…</h1>
+<p role="status" id="guest-status"></p>
+<form id="guest-join" hidden>
+<label>Display name<input name="name" maxlength="32" autocomplete="nickname" required placeholder="First name or nickname"></label>
+<p>Your name appears on the display. Society members can see your scores and notes.</p>
+<button class="primary">Join as a guest</button>
+<a id="guest-member">Sign in as a member →</a>
+</form>
+<div id="guest-pours" hidden>
+<p id="guest-progress"></p>
+<div id="guest-list"></div>
+<form id="guest-rate" hidden>
+<h2 id="guest-bottle"></h2>
+<label>Enjoyment out of 10<input name="score" type="number" inputmode="decimal" min="1" max="10" step="0.5" required></label>
+<div id="guest-scores" role="group" aria-label="Quick scores"></div>
+<label>Notes · optional<textarea name="notes" maxlength="500" rows="2" placeholder="What stood out?"></textarea></label>
+<button class="primary">Save score</button>
+<button type="button" class="secondary" id="guest-skip">Skip this pour</button>
+</form>
+<button type="button" class="secondary" id="guest-refresh">Refresh flight</button>
+</div></div></body></html>
