@@ -49,14 +49,14 @@ test('passport groups releases, protects personal labels and waits for blind rev
   assert.doesNotMatch(JSON.stringify((await call('state',host)).data),/Private place/);
   const decide=(cookie,buyAgain,visit=id)=>call('passport',cookie,{id:visit,buyAgain},'PUT');
   assert.equal((await decide(guest,'yes')).status,400);
-  assert.equal((await decide(host,'invalid')).status,400);
-  assert.equal((await decide(host,'price')).status,200);
+  assert.equal((await decide(host,'price')).status,400);
+  assert.equal((await decide(host,'yes')).status,200);
   assert.deepEqual((await read()).filter(b=>b.buyAgain).map(b=>b.id),[id]);
   assert.equal((await read(guest))[0].buyAgain,'');
   assert.equal((await decide(guest,'no',other)).status,200);
   await save(host,{region:'Updated'});
   const changed=(await read()).find(b=>b.id===id);
-  assert.equal(changed.buyAgain,'price');
+  assert.equal(changed.buyAgain,'yes');
   assert.equal(changed.custom.region,'Updated');
   assert.doesNotMatch(JSON.stringify((await call('state',host)).data),/buyAgain/);
   await decide(host,'');

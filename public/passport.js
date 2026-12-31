@@ -3,7 +3,7 @@
   const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
   const day=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   const facets={all:'Bottles',distillery:'Distilleries',region:'Regions',style:'Styles'};
-  const choices={yes:'Yes',price:'At the right price',no:'No'};
+  const choices={yes:'Yes',no:'No'};
   let decision='';
   const pending=new Set();
   const marks=[

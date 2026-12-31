@@ -1242,7 +1242,7 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 .buy-label:not(:empty){display:inline-block;color:var(--wine);font:600 14px/1.4 system-ui;margin-top:4px}
 .buy-choice{padding:14px 10px 8px;margin:10px 0;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
 .buy-choice strong{display:block;font:20px Georgia;margin-bottom:10px}
-.buy-choice>div{display:grid;grid-template-columns:1fr 2fr 1fr;gap:5px}
+.buy-choice>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .buy-choice button{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:6px 3px;white-space:normal;font-size:14px;line-height:1.25}
 .buy-choice button[aria-pressed=true]{background:#55263d;border-color:#55263d;color:#ffdfa5}
 .buy-choice[aria-busy=true] button{opacity:.65}

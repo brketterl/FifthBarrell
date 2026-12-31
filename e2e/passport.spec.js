@@ -38,8 +38,11 @@ test('personal passport on a phone filters bottles, saves a region and returns t
     await page.fill('#pass-search','orchard');
     await expect(modal.locator('.pass-entry')).toHaveCount(1);
     await page.click('.pass-entry > summary');
-    await page.click('[data-buy=price]');
-    await expect(modal.locator('[data-buy=price]')).toHaveAttribute('aria-pressed','true');
+    await expect(modal.locator('[data-buy]')).toHaveText(['Yes','No']);
+    await page.click('[data-buy=no]');
+    await expect(modal.locator('[data-buy=no]')).toHaveAttribute('aria-pressed','true');
+    await page.click('[data-buy=yes]');
+    await expect(modal.locator('[data-buy=yes]')).toHaveAttribute('aria-pressed','true');
     await page.click('.pass-edit summary');
     await page.fill('.pass-edit [name=region]','Kentucky');
     await page.click('.pass-edit button');
@@ -56,11 +59,11 @@ test('personal passport on a phone filters bottles, saves a region and returns t
     }
     await page.click('#passport .close');
     await page.click('#journal-panel [data-passport]');
-    await page.selectOption('#buy-filter','price');
+    await page.selectOption('#buy-filter','yes');
     await expect(modal.locator('.pass-entry')).toHaveCount(1);
-    await expect(modal.locator('.buy-label')).toContainText('At the right price');
+    await expect(modal.locator('.buy-label')).toContainText('Buy again? Yes');
     await page.click('.pass-entry > summary');
-    await page.click('[data-buy=price]');
+    await page.click('[data-buy=yes]');
     await expect(modal.locator('.pass-entry')).toHaveCount(0);
     await page.selectOption('#buy-filter','');
     await expect(modal.locator('.pass-entry')).toHaveCount(2);

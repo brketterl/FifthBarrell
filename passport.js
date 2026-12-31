@@ -10,7 +10,7 @@ export function setupPassport(db,catalog){
   );
   CREATE TABLE IF NOT EXISTS passport_decisions(
     member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
-    bottle_key TEXT NOT NULL, choice TEXT NOT NULL CHECK(choice IN ('yes','price','no')),
+    bottle_key TEXT NOT NULL, choice TEXT NOT NULL CHECK(choice IN ('yes','no')),
     PRIMARY KEY(member_id,bottle_key)
   );
   CREATE TABLE IF NOT EXISTS passport_unrevealed(
@@ -34,7 +34,7 @@ export function setupPassport(db,catalog){
   function read(member){
     const labels=new Map(db.prepare('SELECT * FROM passport_labels WHERE member_id=?').all(member)
       .map(({bottle_key,region,style,distillery})=>[bottle_key,{region,style,distillery}]));
-    const decisions=new Map(db.prepare('SELECT bottle_key,choice FROM passport_decisions WHERE member_id=?').all(member)
+    const decisions=new Map(db.prepare("SELECT bottle_key,choice FROM passport_decisions WHERE member_id=? AND choice IN ('yes','no')").all(member)
       .map(r=>[r.bottle_key,r.choice]));
     const groups=new Map();
     for(const t of rows.all(member)){
@@ -58,7 +58,7 @@ export function setupPassport(db,catalog){
     if(!t)throw Error('Tasting unavailable. Reopen your passport.');
     if(Object.hasOwn(input,'buyAgain')){
       const choice=input.buyAgain;
-      if(!['yes','price','no',''].includes(choice))throw Error('Choose a listed answer or clear it.');
+      if(!['yes','no',''].includes(choice))throw Error('Choose a listed answer or clear it.');
       if(choice)db.prepare('INSERT OR REPLACE INTO passport_decisions(member_id,bottle_key,choice) VALUES(?,?,?)').run(member,key(t),choice);
       else db.prepare('DELETE FROM passport_decisions WHERE member_id=? AND bottle_key=?').run(member,key(t));
       return {buyAgain:choice};
