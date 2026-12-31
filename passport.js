@@ -8,6 +8,11 @@ export function setupPassport(db,catalog){
     bottle_key TEXT NOT NULL,region TEXT NOT NULL,style TEXT NOT NULL,distillery TEXT NOT NULL,
     PRIMARY KEY(member_id,bottle_key)
   );
+  CREATE TABLE IF NOT EXISTS passport_decisions(
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    bottle_key TEXT NOT NULL, choice TEXT NOT NULL CHECK(choice IN ('yes','price','no')),
+    PRIMARY KEY(member_id,bottle_key)
+  );
   CREATE TABLE IF NOT EXISTS passport_unrevealed(
     tasting_id INTEGER PRIMARY KEY REFERENCES tastings(id) ON DELETE CASCADE
   );
@@ -29,6 +34,8 @@ export function setupPassport(db,catalog){
   function read(member){
     const labels=new Map(db.prepare('SELECT * FROM passport_labels WHERE member_id=?').all(member)
       .map(({bottle_key,region,style,distillery})=>[bottle_key,{region,style,distillery}]));
+    const decisions=new Map(db.prepare('SELECT bottle_key,choice FROM passport_decisions WHERE member_id=?').all(member)
+      .map(r=>[r.bottle_key,r.choice]));
     const groups=new Map();
     for(const t of rows.all(member)){
       // Older deleted flights can leave anonymous sample labels without a pour link.
@@ -37,7 +44,7 @@ export function setupPassport(db,catalog){
       if(!groups.has(identity)){
         groups.set(identity,{id:t.id,whiskey_name:t.whiskey_name,release:t.release,proof:t.proof,
           distillery:t.distillery,category:catalog.get(t.catalog_id)?.category||'',label:t.label,expression:t.expression,
-          custom:labels.get(identity)||{region:'',style:'',distillery:''},visits:[]});
+          buyAgain:decisions.get(identity)||'',custom:labels.get(identity)||{region:'',style:'',distillery:''},visits:[]});
       }
       const entry=groups.get(identity);
       entry.distillery||=t.distillery;
@@ -49,6 +56,13 @@ export function setupPassport(db,catalog){
   function save(member,input){
     const t=rows.all(member).find(row=>row.id===input.id);
     if(!t)throw Error('Tasting unavailable. Reopen your passport.');
+    if(Object.hasOwn(input,'buyAgain')){
+      const choice=input.buyAgain;
+      if(!['yes','price','no',''].includes(choice))throw Error('Choose a listed answer or clear it.');
+      if(choice)db.prepare('INSERT OR REPLACE INTO passport_decisions(member_id,bottle_key,choice) VALUES(?,?,?)').run(member,key(t),choice);
+      else db.prepare('DELETE FROM passport_decisions WHERE member_id=? AND bottle_key=?').run(member,key(t));
+      return {buyAgain:choice};
+    }
     const values=['region','style','distillery'].map(field=>{
       const value=input[field];
       if(typeof value!=='string'||value.length>100)throw Error('Use up to 100 characters per field.');
