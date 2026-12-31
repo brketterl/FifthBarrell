@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fifth Barrel">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/reveal.js" defer></script><script src="/planner.js" defer></script><script src="/app.js" defer></script><script src="/vendor/qr.js" defer></script><script src="/story.js" defer></script><script src="/display.js" defer></script><script src="/palate.js" defer></script><script src="/passport.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/hunting.js" defer></script><script src="/label-ai.js" defer></script><script type="module" src="/builder.js"></script><script type="module" src="/feed.js"></script><script type="module" src="/tonight.js"></script></head>
+<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/reveal.js" defer></script><script src="/planner.js" defer></script><script src="/app.js" defer></script><script src="/vendor/qr.js" defer></script><script src="/story.js" defer></script><script src="/display.js" defer></script><script src="/palate.js" defer></script><script src="/awards.js" defer></script><script src="/passport.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/hunting.js" defer></script><script src="/label-ai.js" defer></script><script type="module" src="/builder.js"></script><script type="module" src="/feed.js"></script><script type="module" src="/tonight.js"></script></head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="sprite"><symbol id="rocks" viewBox="0 0 300 310" fill="none">
 <defs>
@@ -96,7 +96,10 @@
 </div><button type="button" id="favorites-only" aria-pressed="false">☆ Favorites</button><button type="button" id="reset-shelf" hidden>Clear filters</button></div>
 <div class="toolbar"><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Search bottles or distilleries…" aria-label="Search bottles or distilleries"></label><select id="member-filter" aria-label="Filter by member"><option value="">All members</option></select><select id="rating-filter" aria-label="Filter by preference"><option value="">All preferences</option><option>Favorite</option><option>Daily Drinker</option><option>Just OK</option><option>Do not Buy Again</option></select><select id="stars-filter" aria-label="Filter by star rating"><option value="">All star ratings</option><option value="4+">4 stars &amp; up</option><option value="4.5">4.5 stars</option><option value="5">5 stars</option><option value="3.5">3.5 stars</option><option value="4">4 stars</option><option value="2.5">2.5 stars</option><option value="3">3 stars</option><option value="1.5">1.5 stars</option><option value="2">2 stars</option><option value="0.5">0.5 stars</option><option value="1">1 star</option><option value="unrated">Unrated</option></select><select id="sort" aria-label="Sort bottles"><option value="newest">Recently added</option><option value="stars">Highest rated</option><option value="name">Bottle name</option><option value="price">Price: high to low</option><option value="remaining">Amount left</option></select></div>
 <div id="bottles" class="bottle-grid" data-layout="shelf"></div><div id="empty" class="empty" hidden><div class="empty-icon">♧</div><h2>A good collection starts with one bottle.</h2><p>Add your members, then give your first bottle a place on the shelf.</p><button class="primary" id="empty-add">＋ Add your first bottle</button></div></section>
-<section id="members-view" hidden><div class="heading-row"><div><div class="eyebrow">THE PEOPLE BEHIND THE POURS</div><h1>Members</h1><p class="intro">Different palates. A shared cabinet.</p></div><button class="primary" id="add-member">＋ Add member</button></div><div class="notice">Each member has their own cabinet and tasting journal. Administrators add members and create a private invitation link to set up their sign-in.</div><div id="members" class="member-grid"></div></section>
+<section id="members-view" hidden><div class="heading-row"><div><div class="eyebrow">THE PEOPLE BEHIND THE POURS</div><h1>Members</h1><p class="intro">Different palates. A shared cabinet.</p></div><button class="primary" id="add-member">＋ Add member</button></div><button type="button" id="open-awards" class="passport-link" aria-haspopup="dialog" aria-controls="awards">
+<svg width="38" height="44" viewBox="0 0 40 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 29 7 45l13-7 13 7-4-16"/><circle cx="20" cy="18" r="16"/><path d="m20 8 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z"/></svg>
+<span>Society awards<small>See your awards and celebrate members</small></span>→</button>
+<div class="notice">Each member has their own cabinet and tasting journal. Administrators add members and create a private invitation link to set up their sign-in.</div><div id="members" class="member-grid"></div></section>
 <section id="events-view" hidden>
 <div class="heading-row"><div><div class="eyebrow">GOOD COMPANY. A FLIGHT TO REMEMBER.</div><h1>Tastings</h1><p class="intro">Bring the society together. Explore each pour. Compare your impressions.</p></div><button class="primary" id="add-event">＋ New flight</button></div>
 <div class="switcher" role="group" aria-label="Tasting views">
@@ -175,6 +178,18 @@
 <p id="night-info" role="status"></p>
 <button type="button" id="night-demo" class="secondary" hidden>Try a sample cabinet</button>
 </dialog>
+<dialog id="awards" aria-labelledby="award-title">
+<header class="pass-head"><div><div class="eyebrow">FIFTH BARREL SOCIETY</div><h2 id="award-title">Society awards</h2></div>
+<button type="button" class="close" aria-label="Close awards" autofocus>×</button></header>
+<div class="award-body">
+<p id="award-status" role="status"></p>
+<div id="award-data" hidden>
+<h3>Your awards</h3>
+<div id="award-list"></div>
+<div class="award-choice"><p id="award-help">Sharing shows your name and all current and future awards to society members. You can turn it off anytime.</p>
+<button id="award-share" class="primary" aria-describedby="award-help"></button></div>
+<h3>Shared by members</h3><div id="award-board"></div>
+</div></div></dialog>
 <dialog id="passport" aria-labelledby="passport-title">
 <div class="pass-head"><div><div class="eyebrow">FIFTH BARREL SOCIETY</div><h2 id="passport-title">Bottle passport</h2></div>
 <button type="button" class="close" aria-label="Close passport" autofocus>×</button></div>

@@ -1129,11 +1129,11 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 .passport-link{width:100%;padding:14px 16px;margin:4px 0 14px;border:1px solid #ad714c;background:linear-gradient(115deg,#301b2c,#683338);color:#ffdc99;border-radius:16px;font:22px Georgia;text-align:left;white-space:normal}
 .passport-link span{flex:1;color:#fff5e4}
 .passport-link small{display:block;color:#f1d4bd;font:14px/1.45 system-ui;margin-top:2px}
-#passport{width:min(540px,calc(100% - 18px));max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--ink);padding:0;border-radius:22px;overflow-wrap:anywhere;border:0}
+#awards,#passport{width:min(540px,calc(100% - 18px));max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--ink);padding:0;border-radius:22px;overflow-wrap:anywhere;border:0}
 .pass-head{background:#301b29;padding:14px 18px;position:sticky;z-index:2;top:0;border-bottom:1px dashed #ffcc8959}
 .pass-head .eyebrow,.pass-cover small{font:700 10px/1.5 system-ui;color:#ffcf8c;letter-spacing:.15em}
-#passport-title{font:normal 28px Georgia;color:#fff1de;margin:2px 0}
-#passport .close{background:transparent;color:#ffe4c0;border:1px solid #ffdc9466;border-radius:50%;min-width:44px;height:44px;padding:0;font-size:26px}
+#award-title,#passport-title{font:normal 28px Georgia;color:#fff1de;margin:2px 0}
+#awards .close,#passport .close{background:transparent;color:#ffe4c0;border:1px solid #ffdc9466;border-radius:50%;min-width:44px;height:44px;padding:0;font-size:26px}
 #pass-content{padding:0 16px max(24px,env(safe-area-inset-bottom))}
 .pass-cover>div,.pass-entry>summary span,.pass-history button span{min-width:0}
 .pass-cover{overflow:clip;margin:0 -16px;padding:20px 18px 28px;background:radial-gradient(ellipse at bottom right,#984e25,transparent 70%),#301b29;color:#fff3da}
@@ -1175,3 +1175,16 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
  .pass-marks[open] .earned svg{animation:rise-in .32s ease-out}
 }
 @keyframes seal-in{0%{opacity:0;transform:scale(.7) rotate(-22deg)}65%{opacity:1;transform:scale(1.04) rotate(-12deg)}}
+.award-body{padding:0 18px max(24px,env(safe-area-inset-bottom))}
+.award-body h3{font:25px Georgia;margin:20px 0 10px}
+.award-body p,.award-body small{display:block;color:var(--muted);font:15px/1.45 system-ui;margin:6px 0}
+#award-status{margin-top:16px;color:var(--wine);font-weight:600}
+.award-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.award-row svg{color:var(--muted);flex:none}
+.award-row.earned svg{color:#ffdb95;background:linear-gradient(140deg,#7a3740,#301928);border-radius:50%;box-shadow:0 4px 10px #451f271f}
+.award-row strong,#award-board strong{font:21px Georgia}
+.award-row b{display:block;color:var(--wine);font:700 13px system-ui}
+.award-choice{padding:12px 14px 14px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
+#award-share{width:100%;min-height:46px;white-space:normal;margin-top:6px}
+#award-board p{margin-bottom:15px}
+@media(prefers-reduced-motion:no-preference){#awards[open] .earned svg{animation:rise-in .35s ease-out}}
