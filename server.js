@@ -1,3 +1,4 @@
+import {setupBuilder} from './flight-builder.js';
 import {setupStory} from './story.js';
 import {setupPlanner} from './planner.js';
 import http from 'node:http';
@@ -78,7 +79,8 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
   const auth=setupAuth(db,security);
   const guests=setupGuests(db);
   const story=setupStory(db,openaiLabel);
-  const planner=setupPlanner(db,events);
+  const builder=setupBuilder(db,openaiLabel);
+  const planner=setupPlanner(db,events,builder);
   const catalogById=new Map(catalog.map(b=>[b.id,b]));
   const withLabel=row=>({...row,...('photo_id' in row?{photo:photos.info(row.photo_id)}:{}),label:row.label??catalogById.get(row.catalog_id)?.label??'',expression:row.expression??catalogById.get(row.catalog_id)?.expression??''});
   const send = (res, status, body) => { res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify(body)); };
@@ -258,8 +260,10 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           return send(res,201,{id:Number(saved.lastInsertRowid)});
         }
       }
-      const planning=url.pathname.match(/^\/api\/plans\/(\d+)\/(edit|reply|bottle|launch)$/);
-      if(planning&&req.method==='PUT')return planner.change(Number(planning[1]),planning[2],await body(req,4096),user,(code,value)=>send(res,code,value));
+      const suggestion=url.pathname.match(/^\/api\/plans\/(\d+)\/suggest$/);
+      if(suggestion&&req.method==='POST')return builder.suggest(Number(suggestion[1]),await body(req,4096),user,(code,value)=>send(res,code,value));
+      const planning=url.pathname.match(/^\/api\/plans\/(\d+)\/(edit|reply|bottle|launch|lineup)$/);
+      if(planning&&req.method==='PUT')return planner.change(Number(planning[1]),planning[2],await body(req,65536),user,(code,value)=>send(res,code,value));
       const scheduled=url.pathname.match(/^\/api\/(?:events\/(\d+)\/(?:guests|pours|end)|attendance\/(\d+))$/);
       if(scheduled&&planner.pending(Number(scheduled[1]||scheduled[2])))return send(res,409,{error:'Wait for the host to start the flight.'});
       const guestAccess=url.pathname.match(/^\/api\/events\/(\d+)\/guests$/);
@@ -399,7 +403,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/activity.js':'activity.js','/feed.js':'feed.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/builder.js':'builder.js','/lineup.js':'lineup.js','/activity.js':'activity.js','/feed.js':'feed.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/qr.js':'qrcode-generator/dist/qrcode.js',
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',

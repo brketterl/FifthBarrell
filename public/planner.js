@@ -39,6 +39,9 @@ function planView(e){
     ${p.bottles.map(b=>`<p><strong>${escape(b.bottle)}</strong> · ${escape(owner(b.member_id))}</p>`).join('')}
     ${p.mine==='going'?`<button class="secondary" data-action="bring">${own?'Change bottle':'＋ Bring a bottle'}</button>
       ${own?'<button class="secondary" data-action="withdraw">Withdraw</button>':''}`:'<p>Choose Going to offer a bottle.</p>'}</div>
+    ${p.host?`<div class="night-section">
+      <button class="builder-open" data-builder="${e.id}"><span>${p.lineup?'Review lineup':'Build a flight'}<small>${p.lineup?p.lineup.picks.length+' host picks · Private until launch':'Choose a theme · Optional AI picks'}</small></span><span aria-hidden="true">→</span></button>
+      ${p.lineup?'<p>'+p.count+' commitments + '+p.lineup.picks.length+' host picks</p>':''}</div>`:''}
     <div class="night-section night-tools">
     <button class="secondary" data-action="share">Share invite</button>
     ${p.host?'<button class="secondary" data-action="edit">Edit plans</button><button class="primary" data-action="launch">Start flight →</button><details><summary>Manage gathering</summary><button class="danger" data-action="cancel">Cancel gathering</button></details>':''}
@@ -123,16 +126,17 @@ function setupNightPlanner(){
     }
     if(reply===p.mine||reply&&reply!=='going'&&own&&!confirm('Change your RSVP and withdraw your bottle?'))return;
     if(action==='cancel'&&!confirm('Delete this gathering, all replies and bottle commitments?'))return;
-    if(action==='launch'&&!confirm('Start the flight with '+p.count+' committed bottle(s)? Planning will close. You can add more pours during the flight.'))return;
+    const total=p.count+(p.lineup?.picks.length||0);
+    if(action==='launch'&&!confirm('Start the flight with '+total+' bottle(s) including host picks? Planning will close. You can add more pours during the flight.'))return;
     const fromHome=!!button.closest('#home-plan');
     saving=true;button.disabled=true;
     try{
       if(action==='cancel')await api('events/'+id,'DELETE');
-      else if(action==='launch')await update(id,'launch',{count:p.count});
+      else if(action==='launch')await update(id,'launch',{count:p.count,token:p.lineup?.token});
       else if(action==='withdraw')await update(id,'bottle',{bottle:''});
       else await update(id,'reply',{answer:reply});
       await refresh();
-      if(action==='launch'&&String(id)===selectedEventId){showPanel(p.count?'live':'flight');toast(e.blind_mode&&p.count?'Flight started. Find your private sample key under Flight.':'Flight started.');}
+      if(action==='launch'&&String(id)===selectedEventId){showPanel(total?'live':'flight');toast(e.blind_mode&&total?'Flight started. Find your private sample key under Flight.':'Flight started.');}
       if(reply){
         toast('RSVP saved · '+answers[reply]);
         document.querySelector((fromHome?'#home-plan':'#event-content')+' [data-plan="'+id+'"][data-reply="'+reply+'"]')?.focus({preventScroll:true});

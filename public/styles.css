@@ -1096,3 +1096,28 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 @media(prefers-reduced-motion:no-preference){
  #activity-dialog[open] #activity-list,.activity-bottle[open]>div{animation:rise-in .25s ease-out}
 }
+
+/* Host flight builder */
+.builder-open,.builder-head{background:radial-gradient(ellipse at right top,#884a31,transparent 60%),#321d2d;color:#fff0d7;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.builder-open{padding:16px 18px;font:24px Georgia;border:0;width:100%;border-radius:18px;text-align:left;white-space:normal;margin:0 0 12px}
+.builder-open small{display:block;font:14px/1.5 system-ui;color:#ffd599;margin-top:4px}
+#builder{width:min(520px,calc(100% - 18px));max-height:93dvh;max-width:none;overflow:auto;overscroll-behavior:contain;background:var(--panel);border:none;padding:0;border-radius:22px;color:var(--ink);overflow-wrap:anywhere}
+.builder-head{padding:14px 16px;position:sticky;top:0;z-index:1}
+.builder-head .eyebrow{color:#ffcd88}
+#builder-title{font:32px Georgia;margin:4px 0 0;color:#fff1df}
+#builder .close{min-width:44px;height:44px;background:transparent;color:#ffdaaa;border:1px solid #ffdaaa77;border-radius:50%;padding:0;font-size:26px}
+.builder-page{padding:16px}
+#builder-settings{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:12px}
+#builder-settings label:last-child{grid-column:1/-1}
+#builder-settings label{min-width:0;font:600 14px system-ui}
+#builder select{font-size:16px;display:block;width:100%;min-width:0;max-width:100%;min-height:46px;padding:8px;margin-top:5px;text-overflow:ellipsis}
+#builder .secondary,#builder-use{width:100%;min-height:48px;white-space:normal}
+#builder small,#builder-hint,#builder-review{display:block;color:var(--muted);font:14px/1.45 system-ui;margin:6px 0 12px}
+#builder-status{font-weight:600;color:var(--wine)}
+#builder-list{list-style:none;padding:0;margin:0}
+#builder-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:16px 0;border-top:1px solid var(--line)}
+.builder-number{display:grid;place-items:center;border-radius:50%;background:#f5dfbc;color:#542839;height:34px;font:20px Georgia}
+#builder-list h3{font:23px/1.1 Georgia;margin:2px 0}
+#builder-list p{margin:8px 0 12px}
+.builder-foot{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:no-preference){#builder[open] li{animation:rise-in .24s ease-out}}

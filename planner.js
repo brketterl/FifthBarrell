@@ -1,6 +1,7 @@
+import {randomInt} from 'node:crypto';
 // Scheduled events have no pours until the host launches the flight.
 // RSVP and bottle commitments never write live attendance.
-export function setupPlanner(db,events){
+export function setupPlanner(db,events,builder){
   db.exec(`CREATE TABLE IF NOT EXISTS plans(
     event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
     start_time TEXT NOT NULL,zone TEXT NOT NULL,target INTEGER NOT NULL,launched INTEGER DEFAULT 0
@@ -38,13 +39,53 @@ export function setupPlanner(db,events){
       return saved;
     });
   }
+  const offered=id=>db.prepare('SELECT * FROM commitments WHERE event_id=? ORDER BY rowid').all(id);
+  function launch(event,input){
+    const id=event.id,draft=builder.read(id),bottles=offered(id);
+    if((input.token||null)!==(draft?.token||null))throw Error('The lineup changed. Refresh before starting.');
+    if(input.count!==bottles.length)throw Error('Bottle count changed. Refresh before starting.');
+    if(draft){
+      draft.picks=builder.validate(draft,bottles);
+      bottles.push(...draft.picks);
+    }
+    if(event.blind_mode){
+      for(let i=bottles.length-1;i>0;i--){
+        const j=randomInt(i+1);
+        [bottles[i],bottles[j]]=[bottles[j],bottles[i]];
+      }
+    }
+    bottles.forEach((b,i)=>{
+      const sample='Sample '+(i+1);
+      const pour=events.addPour(id,event.blind_mode?{whiskey_name:sample}:{whiskey_name:b.bottle.slice(0,250),bottle_id:b.id});
+      if(event.blind_mode){
+        if(b.id){b.sample=sample;b.pour_id=pour.id;}
+        else db.prepare('UPDATE commitments SET sample=? WHERE event_id=? AND member_id=?').run(sample,id,b.member_id);
+      }
+    });
+    if(draft)builder.finish(id,draft);
+    db.prepare('UPDATE plans SET launched=1 WHERE event_id=?').run(id);
+  }
   function change(id,action,input,user,send){
     const event=db.prepare('SELECT * FROM events WHERE id=?').get(id);
     if(!user)return send(401,{error:'Please sign in.'});
     if(!event)return send(404,{error:'Gathering not found.'});
     const me=user.member_id;
-    if(['edit','launch'].includes(action)&&event.host_member_id!==me&&user.role!=='admin')
+    if(['edit','launch','lineup'].includes(action)&&event.host_member_id!==me&&user.role!=='admin')
       return send(403,{error:'Only the host can manage this gathering.'});
+    if(action==='lineup'){
+      const immediate=!db.prepare('SELECT 1 FROM plans WHERE event_id=?').get(id);
+      if(event.ended||(!immediate&&!pending(id))||db.prepare('SELECT 1 FROM pours WHERE event_id=?').get(id))
+        return send(409,{error:'This flight has already started. Refresh the flight.'});
+      if(immediate!==input.immediate||immediate&&!input.picks?.length)return send(409,{error:'Review the flight before publishing.'});
+      atomic(()=>{
+        builder.store(id,input,offered(id));
+        if(immediate){
+          db.prepare("INSERT INTO plans(event_id,start_time,zone,target) VALUES(?,'','UTC',0)").run(id);
+          launch(event,{count:0,token:builder.read(id).token});
+        }
+      });
+      return send(200,{ok:true});
+    }
     if(!pending(id)||event.ended)return send(409,{error:'Planning has closed. Refresh to see the flight.'});
     if(action==='edit'){
       atomic(()=>{
@@ -67,16 +108,7 @@ export function setupPlanner(db,events){
         db.prepare('INSERT OR REPLACE INTO commitments(event_id,member_id,bottle) VALUES(?,?,?)').run(id,me,name);
       }
     }else if(action==='launch'){
-      atomic(()=>{
-        const bottles=db.prepare('SELECT * FROM commitments WHERE event_id=? ORDER BY '+(event.blind_mode?'random()':'rowid')).all(id);
-        if(input.count!==bottles.length)throw Error('Bottle count changed. Refresh before starting.');
-        bottles.forEach((b,i)=>{
-          const sample='Sample '+(i+1);
-          events.addPour(id,{whiskey_name:event.blind_mode?sample:b.bottle});
-          if(event.blind_mode)db.prepare('UPDATE commitments SET sample=? WHERE event_id=? AND member_id=?').run(sample,id,b.member_id);
-        });
-        db.prepare('UPDATE plans SET launched=1 WHERE event_id=?').run(id);
-      });
+      atomic(()=>launch(event,input));
     }
     return send(200,{ok:true});
   }
@@ -93,6 +125,13 @@ export function setupPlanner(db,events){
       if(p.launched&&!host)return {...e,plan:{launched:1,host:false}};
       const all=bottles.all(e.id);
       const plan={...p,host,count:all.length,bottles:all.filter(b=>!e.blind_mode||host||b.member_id===user.member_id)};
+      if(host){
+        const draft=builder.read(e.id);
+        if(draft){
+          if(p.launched)plan.bottles.push(...draft.picks);
+          else plan.lineup=draft;
+        }
+      }
       if(!p.launched){
         const people=replies.all(e.id);
         plan.going=people.filter(r=>r.answer==='going').length;

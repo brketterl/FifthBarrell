@@ -315,6 +315,9 @@ function renderEvents() {
       const notes=tastings.filter(t=>t.event_pour_id===p.id),mine=notes.find(t=>t.member_id===currentUser?.member_id);
       return `<article class="flight-card"><span class="eyebrow">POUR ${i+1}</span><h3>${escape(p.whiskey_name)}</h3>${p.blind_label?'<p class="help">'+escape(p.blind_label)+(p.revealed?' · Revealed':' · Identity not entered')+'</p>':''}${p.label?'<p class="help">Label: '+escape(p.label)+(p.expression?' · '+escape(p.expression):'')+'</p>':''}<p class="help">${escape([p.distillery,p.proof==null?'':p.proof+' proof',p.release].filter(Boolean).join(' · '))}</p><div class="flight-score">${mine?'<svg class="score-ring" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17"/><circle cx="21" cy="21" r="17" pathLength="10" stroke-dasharray="'+mine.score+' 10"/></svg>':''}<strong>${mine?mine.score+'/10':'—'}</strong><span>${mine?'Your score':hasSkipped(p.id)?'Skipped':selected.ended?'No score':'Ready to taste'}</span></div><div class="member-actions">${selected.ended?'':`<button class="primary" data-taste-pour="${p.id}">${mine?'Edit my tasting':'Taste this pour'}</button>${mine?'':'<button type="button" class="secondary" data-skip-pour="'+p.id+'">'+(hasSkipped(p.id)?'Undo skip':'Skip this pour')+'</button>'}`}${wishButton(p)}${selected.blind_mode&&!p.revealed?'<button class="secondary" data-reveal-pour="'+p.id+'">Enter bourbon & reveal</button>':''}<details class="manage-pour"><summary>Manage pour</summary><button class="danger" data-remove-pour="${p.id}">Remove pour</button></details></div></article>`;
     }).join('')||'<div class="empty"><h2>Choose your lineup.</h2><p>Add a pour from the cabinet or enter a whiskey manually.</p></div>'}</div>`;
+    if(!pours.length&&!selected.plan&&!selected.ended&&currentUser&&(currentUser.role==='admin'||selected.host_member_id===currentUser.member_id)){
+      $('#event-content .flight-grid').insertAdjacentHTML('beforebegin','<button class="builder-open" data-builder="'+selected.id+'"><span>Build a flight<small>Choose a theme · Optional AI picks</small></span><span aria-hidden="true">→</span></button>');
+    }
     $('#add-pour').onclick=()=>showPourForm(selected);
     $('#remove-event').onclick=async()=>{
       if(!confirm(`Remove “${selected.name}” and its flight? Member notes stay in the journal. Guest scores and notes will be deleted.`))return;
@@ -354,7 +357,7 @@ function showPourForm(event,reveal=null){
   $('#pour-name-label').textContent=blind?'Sample name *':'Whiskey name *';
   f.querySelector('[type=submit]').textContent=reveal?'Reveal bourbon':blind?'Add sample':'Add pour';
   if(reveal&&event.plan?.host){
-    const pick=event.plan.bottles.find(b=>b.sample===reveal.blind_label);
+    const pick=event.plan.bottles.find(b=>b.sample===reveal.blind_label&&(!b.pour_id||b.pour_id===reveal.id));
     if(pick)f.elements.whiskey_name.value=pick.bottle;
   }
   if(blind)f.elements.whiskey_name.value='Sample '+(state.pours.filter(p=>p.event_id===event.id).length+1);
