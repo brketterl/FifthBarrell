@@ -1,3 +1,4 @@
+import {tonightChoices,moods} from './public/pour-picker.js';
 import {tastingStages} from './tasting.js';
 import {readPhotoBytes} from './photos.js';
 
@@ -86,11 +87,11 @@ export function setupRecommendations(db,catalog,{apiKey,model='gpt-5.4-mini',fet
     return {profile,choices};
   }
 
-  async function rank(input,choices){
+  async function rank(input,choices,prompt=instructions){
     const response=await fetcher('https://api.openai.com/v1/responses',{
       method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
       redirect:'error',signal:AbortSignal.timeout(30000),
-      body:JSON.stringify({model,store:false,instructions,input,reasoning:{effort:'low'},max_output_tokens:1400,
+      body:JSON.stringify({model,store:false,instructions:prompt,input,reasoning:{effort:'low'},max_output_tokens:1400,
         text:{format:{type:'json_schema',name:'palate_picks',strict:true,schema}}})
     });
     if(!response.ok)throw Error('Unavailable');
@@ -113,7 +114,7 @@ export function setupRecommendations(db,catalog,{apiKey,model='gpt-5.4-mini',fet
       proof:b.proof??null,distillery:b.distillery||'',label:b.label||'',expression:b.expression||'',
       age_years:b.age_years??null,year:b.release_year??null,source:b.source||'Bottle catalog',url:b.url||null,license:b.license||null}))};
   }
-  return async member=>{
+  async function recommend(member){
     if(pending.has(member))return pending.get(member);
     const {profile,choices}=prepare(member);
     const fallback=()=>present(choices.slice(0,3),'catalog',profile.length);
@@ -132,5 +133,37 @@ export function setupRecommendations(db,catalog,{apiKey,model='gpt-5.4-mini',fet
     }).catch(fallback).finally(()=>pending.delete(member));
     pending.set(member,work);
     return work;
+  }
+  // Send only indexed, controlled attributes. Cabinet names, dates, IDs and free text stay local.
+  const tonightCache=new Map(),busy=new Set();
+  recommend.tonight=async(member,mood,mode=mood)=>{
+    if(!['familiar','explore','revisit'].includes(mode))throw Error('Choose a valid mode.');
+    if(typeof mood!=='string'||!Object.hasOwn(moods,mood))throw Error('Choose a mood first.');
+    const fallback={mode:'local'};
+    if(!apiKey||busy.has(member))return fallback;
+    const source={
+      bottles:db.prepare('SELECT * FROM bottles WHERE member_id=? AND remaining>0').all(member),
+      pours:db.prepare('SELECT id,catalog_id,revealed FROM pours').all(),
+      tastings:db.prepare('SELECT * FROM tastings WHERE member_id=?').all(member).map(t=>({...t,flavors:JSON.parse(t.flavors)}))
+    };
+    const choices=tonightChoices(source,member,mood,mode).slice(0,18);
+    if(choices.length<2)return fallback;
+    const input=JSON.stringify({mode,mood,candidates:choices.map(({b,average,tags,count},index)=>({
+      index,score:average,stars:b.stars,favorite:b.rating==='Favorite',tastings:count,tags,
+      style:styleFor(byId.get(b.catalog_id)?.category||b.name),proof:b.proof
+    }))});
+    const key=JSON.stringify([input,choices.map(c=>c.b.id)]);
+    const hit=tonightCache.get(member);
+    if(hit?.key===key&&hit.until>Date.now())return hit.result;
+    const recent=(usage.get(member)||[]).filter(t=>Date.now()-t<60000);
+    if(recent.length>=3)return fallback;
+    usage.set(member,[...recent,Date.now()]);busy.add(member);
+    try{
+      const [first]=await rank(input,choices,`Select exactly one index from this cabinet for the requested mood. Candidates are ordered by local fit, oldest logged tasting first for revisit. For explore prefer fewer tastings, for familiar prefer favorites or high scores. Scores are out of ten and stars out of five. Use only supplied facts. Give a short second-person reason in 20 words or fewer. Never invent names, flavors or tasting history. Do not recommend amounts.`);
+      const result={mode:'ai',id:first.b.id,reason:first.reason};
+      tonightCache.set(member,{key,result,until:Date.now()+1800000});
+      return result;
+    }catch{return fallback;}finally{busy.delete(member);}
   };
+  return recommend;
 }

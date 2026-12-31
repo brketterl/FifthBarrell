@@ -151,6 +151,11 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           }
         }
       }
+      if(url.pathname==='/api/tonight'&&req.method==='POST'){
+        if(!user)return send(res,401,{error:'Please sign in.'});
+        const {mood,mode}=await body(req);
+        return send(res,200,await recommend.tonight(user.member_id,mood,mode));
+      }
       if(url.pathname==='/api/recommendations'&&req.method==='POST'){
         if(!user)return send(res,401,{error:'Please sign in.'});
         return send(res,200,await recommend(user.member_id));
@@ -349,7 +354,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',

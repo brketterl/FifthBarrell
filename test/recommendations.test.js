@@ -87,3 +87,46 @@ test('provider failure, invalid choices and missing configuration use local alte
     assert.doesNotMatch(JSON.stringify(data),/private error/);
   }
 });
+
+import {tonightChoices} from '../public/pour-picker.js';
+
+test('tonight ranks only available personal bottles and ignores hidden and other members’ notes',()=>{
+  const bottles=['Favorite','Old','New','Empty','Avoid','Other'].map((name,i)=>({
+    id:i+1,name,member_id:i===5?2:1,rating:i===0?'Favorite':i===4?'Do not Buy Again':'',remaining:i===3?0:70
+  }));
+  const source={bottles,pours:[{id:1,revealed:0}],tastings:[
+    {...taste,bottle_id:1},{...taste,bottle_id:2,tasted_on:'2025-02-03',notes:'pear'},
+    {...taste,bottle_id:3,event_pour_id:1,notes:'Vanilla'},{...taste,bottle_id:3,member_id:2,notes:'Pepper'}
+  ]};
+  const picks=m=>tonightChoices(source,1,m).map(p=>p.b.name);
+  assert.deepEqual(picks('familiar'),['Favorite','Old','New']);
+  assert.equal(picks('explore')[0],'New');
+  assert.equal(picks('revisit')[0],'Old');
+  assert.deepEqual(picks('sweet'),[]);
+  assert.deepEqual(picks('spicy'),[]);
+  assert.deepEqual(picks('fruity'),['Old']);
+  assert.deepEqual(picks('rich'),['Favorite']);
+  assert.deepEqual(tonightChoices(source,88,'familiar'),[]);
+});
+
+test('AI tonight validates choices, caches requests and excludes names and written notes',async t=>{
+  const calls=[];
+  const call=fixture(t,async(url,options)=>{
+    calls.push(JSON.parse(options.body));
+    return respond([{index:888,reason:'invalid'},{index:1,reason:'An option to revisit.'}]);
+  });
+  await call('auth/setup',host);
+  const ask={mood:'familiar',member_id:2};
+  assert.equal((await call('tonight',ask,{cookie:''})).status,401);
+  assert.equal((await call('tonight',ask,{origin:'https://foreign.example'})).status,403);
+  assert.equal((await call('tonight',{mood:'custom'})).status,400);
+  for(const name of ['Private one','Private two'])await call('bottles',{name,member_id:1,remaining:80,bourbon_notes:'caramel, sensitive'});
+  await call('tastings',{...taste,bottle_id:1});
+  const result=(await call('tonight',ask)).data;
+  assert.deepEqual(result,{mode:'ai',id:2,reason:'An option to revisit.'});
+  assert.deepEqual((await call('tonight',ask)).data,result);
+  assert.equal(calls.length,1);
+  assert.match(calls[0].input,/caramel/);
+  assert.doesNotMatch(calls[0].input,/private|sensitive|personal text|member_id|bottle_id/i);
+  assert.equal(calls[0].store,false);
+});
