@@ -14,6 +14,10 @@ export function setupEvents(db) {
   return {
     all:()=>db.prepare('SELECT * FROM events ORDER BY event_date DESC,id DESC').all(),
     pours:()=>db.prepare('SELECT * FROM pours ORDER BY id').all(),
+    reschedule:(id,input)=>{
+      if(!date(input.event_date))throw Error('Enter a valid event date.');
+      db.prepare('UPDATE events SET name=?,event_date=?,location=? WHERE id=?').run(text(input.name,true),input.event_date,text(input.location),id);
+    },
     create:input=>{
       const name=text(input.name,true),location=text(input.location);
       if(!date(input.event_date)) throw new Error('Enter a valid event date.');
