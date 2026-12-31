@@ -21,4 +21,4 @@ jobs:
       - name: Check phone layouts and member workflows with isolated test data
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
-          npx playwright test --project=mobile e2e/mobile-release.spec.js e2e/events.spec.js e2e/photos.spec.js e2e/reveal.spec.js e2e/tonight.spec.js e2e/hunting.spec.js e2e/display.spec.js e2e/planner.spec.js e2e/story.spec.js e2e/activity.spec.js e2e/builder.spec.js e2e/passport.spec.js e2e/awards.spec.js
+          npx playwright test --project=mobile e2e/mobile-release.spec.js e2e/events.spec.js e2e/photos.spec.js e2e/reveal.spec.js e2e/tonight.spec.js e2e/hunting.spec.js e2e/display.spec.js e2e/planner.spec.js e2e/story.spec.js e2e/activity.spec.js e2e/builder.spec.js e2e/passport.spec.js e2e/awards.spec.js e2e/invitation.spec.js

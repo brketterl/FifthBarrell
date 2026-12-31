@@ -17,8 +17,14 @@ test('accounts, invitations, sessions, and member/host permissions',async()=>{
  const changed=(await request(watch,'GET',null,admin.cookie)).data;
  assert.notEqual(changed.revision,snapshot.revision);
  assert.ok(changed.members.some(m=>m.id===member.id));
- const invite=(await request('auth/invite','POST',{member_id:member.id},admin.cookie)).data;
+ const issue=async()=>(await request('auth/invite','POST',{member_id:member.id},admin.cookie)).data;
+ const check=async link=>(await request('auth/invite-status','POST',{token:link.url.split('=')[1]})).data;
+ const old=await issue();
+ const invite=await issue();
+ assert.deepEqual(await check(old),{valid:false});
+ assert.deepEqual(await check(invite),{valid:true});
  const taster=await request('auth/join','POST',{email:'taster@example.com',password:'a secure member password',token:invite.url.split('=')[1]});assert.equal(taster.status,201);
+ assert.deepEqual(await check(invite),{valid:false});
  assert.equal((await request(watch,'GET',null,taster.cookie)).status,403);
  assert.equal((await request('auth/join','POST',{email:'again@example.com',password:'a secure member password',token:invite.url.split('=')[1]})).status,400);
  assert.equal((await request('members','POST',{name:'Intruder'},taster.cookie)).status,403);

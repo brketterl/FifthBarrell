@@ -26,6 +26,12 @@ export function setupAuth(db,security){
     if(req.method!=='POST'){send(res,405,{error:'Method not allowed.'});return true;}
     if(!security.acceptsOrigin(req)){send(res,403,{error:'Invalid request origin.'});return true;}
     const input=await body(req),action=url.pathname.split('/').pop();
+    if(action==='invite-status'||action==='join'){
+      const token=typeof input?.token==='string'?input.token:'';
+      const valid=/^[a-f0-9]{64}$/.test(token)&&!!db.prepare('SELECT 1 FROM invitations WHERE token=?').get(digest(token));
+      if(action==='invite-status'){send(res,200,{valid});return true;}
+      if(!valid){send(res,400,{code:'invite_unavailable',error:'This invitation is no longer available.'});return true;}
+    }
     if(action==='logout'){const token=(req.headers.cookie||'').match(/fb_session=([^;]+)/)?.[1];if(token)db.prepare('DELETE FROM sessions WHERE token=?').run(digest(token));res.setHeader('Set-Cookie','fb_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');send(res,200,{ok:true});return true;}
     if(action==='invite'){if(user(req)?.role!=='admin'){send(res,403,{error:'Only administrators can invite members.'});return true;}const id=Number(input.member_id);if(!db.prepare('SELECT id FROM members WHERE id=?').get(id)||db.prepare('SELECT id FROM accounts WHERE member_id=?').get(id))throw Error('Choose a member without an account.');const token=randomBytes(32).toString('hex');db.prepare('INSERT OR REPLACE INTO invitations VALUES (?,?)').run(digest(token),id);send(res,201,{url:'/#invite='+token});return true;}
     if(action==='role'){

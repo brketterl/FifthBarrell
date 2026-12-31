@@ -5,7 +5,7 @@ let currentUser=null;
 let state={members:[],bottles:[],events:[],pours:[],tastings:[],tastingStages:{}}, editing=null, lookupVersion=0, toastTimer;
 async function api(path, method='GET', data) {
   const response=await fetch('/api/'+path,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
-  const result=await response.json(); if (!response.ok) throw new Error(result.error||'Something went wrong.'); return result;
+  const result=await response.json(); if (!response.ok) throw Object.assign(new Error(result.error||'Something went wrong.'),{code:result.code}); return result;
 }
 function toast(message) { $('#toast').textContent=message; $('#toast').hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('#toast').hidden=true,5000); }
 const initials = name => name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
@@ -883,8 +883,56 @@ function applyPermissions(){
     $('#event-content').insertAdjacentHTML('afterbegin',`<p class="event-progress">Your flight · ${done} of ${pours.length} tasted${skipped?' · '+skipped+' skipped':''}<progress aria-label="Your flight" value="${done+skipped}" max="${pours.length||1}"></progress></p>`);
   }
 }
-$('#members').addEventListener('click',async e=>{const b=e.target.closest('[data-invite]');if(!b)return;try{const invite=await api('auth/invite','POST',{member_id:Number(b.dataset.invite)});$('#invite-link').value=new URL(invite.url,location.origin).href;$('#invite-dialog').showModal();}catch(e){toast(e.message);}});
+$('#members').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-invite]');
+  if(!b||b.disabled)return;
+  b.disabled=true;
+  try{
+    const invite=await api('auth/invite','POST',{member_id:Number(b.dataset.invite)});
+    $('#invite-link').value=new URL(invite.url,location.origin).href;
+    $('#copy-status').textContent='';
+    $('#invite-dialog').showModal();
+  }catch(e){toast(e.message);}finally{b.disabled=false;}
+});
+async function copyInvitationText(field,status,success){
+  try{await navigator.clipboard.writeText(field.value);status.textContent=success;}
+  catch{
+    field.hidden=false;
+    field.focus();field.select();
+    status.textContent='Select the text and choose Copy, then paste it into your message.';
+  }
+}
+$('#copy-invite').onclick=()=>copyInvitationText($('#invite-link'),$('#copy-status'),'Link copied. Send it privately to the member.');
 let authMode='login',inviteToken='';
+function unavailableInvite(){
+  inviteToken='';
+  history.replaceState(null,'',location.pathname);
+  $('#auth-form').reset();
+  $('#auth-error').textContent='';
+  $('#auth-dialog').close();
+  if(!navigator.share){
+    $('#request-invite').textContent='Copy request for host';
+    $('#request-status').textContent='Paste the request into a message to your host.';
+  }
+  $('#invite-help').showModal();
+}
+$('#request-invite').onclick=async()=>{
+  const field=$('#request-text'),status=$('#request-status');
+  if(navigator.share){
+    try{await navigator.share({text:field.value});return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  await copyInvitationText(field,status,'Request copied. Paste it into a message to your host.');
+};
+function signInInstead(){
+  $('#invite-help').close();
+  initialize().catch(()=>$('#startup-error').showModal());
+}
+$('#invite-login').onclick=signInInstead;
+$('#invite-help').addEventListener('cancel',e=>{e.preventDefault();signInInstead();});
+window.addEventListener?.('hashchange',()=>{
+  if(!currentUser&&new URLSearchParams(location.hash.slice(1)).has('invite'))location.reload();
+});
 function followFlightLink(){
   const id=/^#(?:flight|plan)=(\d+)$/.exec(location.hash)?.[1];
   if(!id||!currentUser||document.querySelector('dialog[open]'))return;
@@ -1186,12 +1234,16 @@ $('#events-view').addEventListener('click',e=>{
 async function initialize(){
  clearTasteDrafts(true);
  const session=await api('auth/session');currentUser=session.user;inviteToken=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
- if(!currentUser){authMode=session.setup?'setup':inviteToken?'join':'login';$('#auth-title').textContent=authMode==='setup'?'Welcome to the society.':authMode==='join'?'Your seat is waiting.':'Welcome back.';$('#auth-copy').textContent=authMode==='setup'?'Create the first administrator account. Set this up before sharing the app.':authMode==='join'?'Create your personal sign-in with a password of your choice.':'Sign in to your cabinet, tasting notes, and society gatherings.';$('#auth-name').hidden=authMode!=='setup';$('#auth-profile').hidden=authMode!=='setup';if(authMode==='setup'){const existing=await api('state');$('#auth-form').elements.member_id.innerHTML='<option value="">Create a new profile</option>'+existing.members.map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('');}$('#auth-form').querySelector('[type=submit]').textContent=authMode==='login'?'Sign in':'Create my account';$('#auth-dialog').showModal();return;}
+ if(!currentUser&&!session.setup&&new URLSearchParams(location.hash.slice(1)).has('invite')){
+   const check=await api('auth/invite-status','POST',{token:inviteToken});
+   if(!check.valid){unavailableInvite();return;}
+ }
+ if(!currentUser){authMode=session.setup?'setup':inviteToken?'join':'login';$('#auth-title').textContent=authMode==='setup'?'Welcome to the society.':authMode==='join'?'Your seat is waiting.':'Welcome back.';$('#auth-copy').textContent=authMode==='setup'?'Create the first administrator account. Set this up before sharing the app.':authMode==='join'?'Create your personal sign-in with a password of your choice.':'Sign in to your cabinet, tasting notes, and society gatherings.';$('#auth-form').elements.password.autocomplete=authMode==='login'?'current-password':'new-password';$('#auth-name').hidden=authMode!=='setup';$('#auth-profile').hidden=authMode!=='setup';if(authMode==='setup'){const existing=await api('state');$('#auth-form').elements.member_id.innerHTML='<option value="">Create a new profile</option>'+existing.members.map(m=>`<option value="${m.id}">${escape(m.name)}</option>`).join('');}$('#auth-form').querySelector('[type=submit]').textContent=authMode==='login'?'Sign in':'Create my account';$('#auth-dialog').showModal();return;}
  await refresh();
  followFlightLink();
 }
 $('#auth-dialog').addEventListener('cancel',e=>e.preventDefault());
-$('#auth-form').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('[type=submit]');button.disabled=true;try{await api('auth/'+authMode,'POST',{...Object.fromEntries(new FormData(e.target)),token:inviteToken});if(inviteToken)history.replaceState(null,'',location.pathname);$('#auth-dialog').close();home();await initialize();}catch(e){$('#auth-error').textContent=e.message;}finally{button.disabled=false;}};
+$('#auth-form').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('[type=submit]');button.disabled=true;try{await api('auth/'+authMode,'POST',{...Object.fromEntries(new FormData(e.target)),token:inviteToken});if(inviteToken)history.replaceState(null,'',location.pathname);$('#auth-dialog').close();home();await initialize();}catch(e){if(e.code==='invite_unavailable')unavailableInvite();else $('#auth-error').textContent=e.message;}finally{button.disabled=false;}};
 $('#sign-out').onclick=async()=>{try{await api('auth/logout','POST',{});clearTasteDrafts();location.reload();}catch(e){toast(e.message);}};
 // Apply ownership controls after renders and when opening a form.
 const originalRenderEvents=renderEvents;renderEvents=function(){originalRenderEvents();applyPermissions();};

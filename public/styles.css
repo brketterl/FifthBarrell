@@ -1193,3 +1193,10 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 .flight-delete summary{cursor:pointer;padding:16px 0;font-size:15px}
 .flight-delete p{line-height:1.5;margin:0 0 12px}
 .flight-delete button,#archive-event{min-height:44px}
+
+#invite-help{max-width:min(410px,94vw);padding:26px 22px;line-height:1.5;overflow-wrap:anywhere}
+#invite-help h2{font:32px/1.1 Georgia;margin:10px 0}
+#invite-help button,#copy-invite{width:100%;min-height:48px;white-space:normal}
+#request-text{width:100%;font-size:16px;line-height:1.4;margin:0 0 16px}
+#request-status{margin:12px 0 22px}
+#copy-invite{margin-top:12px}
