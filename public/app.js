@@ -645,6 +645,13 @@ async function handleNote(e){
 $('#tasting-history').onclick=handleNote;
 $('#results-panel').onclick=handleNote;
 $('#results-panel').addEventListener('click',async e=>{
+  if(e.target.closest('#compare-flight')){
+    const group=$('#results-panel [data-expand="compare"]');
+    group.open=true;
+    group.querySelector('summary').focus({preventScroll:true});
+    group.scrollIntoView({block:'start'});
+    return;
+  }
   const button=e.target.closest('[data-share-flight]');
   if(!button)return;
   button.disabled=true;
@@ -1054,7 +1061,9 @@ function restoreNote(id){
   card.scrollIntoView({block:'nearest'});
 }
 function renderJournal(){
-  const query=$('#journal-search').value.trim().toLowerCase(),member=$('#taster-filter').value;
+  const normalize=text=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/['’]/g,'');
+  const query=normalize($('#journal-search').value.trim()),member=$('#taster-filter').value;
+  const terms=query.split(/\s+/);
   const events=new Map(state.events.map(e=>[e.id,e])),pours=new Map(state.pours.map(p=>[p.id,p]));
   const groups=new Map();
   let count=0;
@@ -1064,7 +1073,10 @@ function renderJournal(){
     const title=e?.name||'Archived & independent';
     const fields=[title,e?.event_date,p?.blind_label,owner(t.member_id),t.whiskey_name,t.distillery,t.release,t.tasted_on,t.setting,t.notes,
       ...Object.keys(state.tastingStages).map(k=>t[k+'_notes']),...Object.values(t.flavors).flatMap(v=>Object.keys(v))];
-    if(query&&!fields.join(' ').toLowerCase().includes(query))continue;
+    if(query){
+      const text=normalize(fields.join(' '));
+      if(!terms.every(term=>text.includes(term)))continue;
+    }
     count++;
     const key=e?.id||0;
     if(!groups.has(key))groups.set(key,{title,date:e?.event_date,entries:new Map()});
@@ -1173,7 +1185,7 @@ function renderResults(){
   const byPour=new Map(pours.map(p=>[p.id,[]]));
   const notes=state.tastings.filter(t=>byPour.has(t.event_pour_id));
   notes.forEach(t=>byPour.get(t.event_pour_id).push(t));
-  $('#results-panel').innerHTML=notes.length?`<div class="collection-title"><h2>Flight results</h2></div>
+  $('#results-panel').innerHTML=notes.length?`<div class="collection-title"><h2>Flight results</h2><button type="button" class="secondary" id="compare-flight" aria-controls="flight-comparison">Compare scores ↓</button></div>
     ${flightRecap(pours,byPour,currentUser.member_id)}
     ${standingsMarkup(blindStandings(state,selectedEventId,currentUser.member_id))}
     ${window.flightStory?.button(selectedEventId,pours)||''}
@@ -1183,7 +1195,7 @@ function renderResults(){
       return `<details class="group" data-expand="pour-${p.id}"><summary>${escape(resultName(p))} <small>${meanScore(list)} avg · ${list.length} tasted${mine?' · You '+mine.score+'/10':''}</small>${commonFlavors(list)}</summary>
         ${wishButton(p)}${list.map(noteBody).join('')||'<p>No scores yet.</p>'}</details>`;
     }).join('')}
-    <details class="group" data-expand="compare"><summary>Compare scores &amp; flavor intensities</summary>${comparison(pours,notes)}</details>`:state.events?.some(e=>String(e.id)===selectedEventId&&e.ended)?'<p class="empty">Flight ended without any scores.</p>':'<p class="empty">Results appear here after the first score.</p>';
+    <details class="group" id="flight-comparison" data-expand="compare"><summary>Compare scores &amp; flavor intensities</summary>${comparison(pours,notes)}</details>`:state.events?.some(e=>String(e.id)===selectedEventId&&e.ended)?'<p class="empty">Flight ended without any scores.</p>':'<p class="empty">Results appear here after the first score.</p>';
 }
 function wishButton(p){
   if(!p||p.blind_label&&!p.revealed)return '';

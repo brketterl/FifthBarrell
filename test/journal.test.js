@@ -54,6 +54,10 @@ test('flight, results and searchable journal handle a large tasting',()=>{
   get('#journal-search').value='cherry';
   run('renderJournal()');
   assert.equal(notes.innerHTML.match(/class="tasting-card"/g).length,5);
+  get('#journal-search').value='chérry   December pour';
+  run('renderJournal()');
+  assert.equal(notes.innerHTML.match(/class="tasting-card"/g).length,5);
+  get('#journal-search').value='cherry';
   get('#taster-filter').value='2';
   run('renderJournal()');
   assert.match(notes.innerHTML,/No matching/);

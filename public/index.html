@@ -118,7 +118,7 @@
 <div id="journal-panel" hidden>
 <div class="journal-personal"><button class="secondary" id="journal-palate" aria-haspopup="dialog" aria-controls="palate-dialog">My palate →</button><button class="secondary" type="button" data-passport aria-haspopup="dialog">Bottle passport →</button></div>
 <div class="collection-title"><h2>Tasting journal</h2><button class="secondary" id="export-data">Export society data</button></div>
-<div class="toolbar"><input type="search" id="journal-search" placeholder="Find a bottle, event or note" aria-label="Search tasting notes"><select id="taster-filter" aria-label="Filter tastings by member"></select></div>
+<div class="toolbar"><input type="search" id="journal-search" placeholder="Search notes, e.g. rye vanilla" aria-label="Search tasting notes"><select id="taster-filter" aria-label="Filter tastings by member"></select></div>
 <p id="note-count" role="status"></p><div id="tasting-history"></div></div>
 </section>
 <section id="wishlist-view" hidden>
@@ -357,9 +357,9 @@
       <button type="button" id="half-score" aria-label="Add half a point" disabled>+½</button>
     </div>
     <div id="scores" aria-label="Quick scores" role="group"></div>
-    <label for="quick-note">What stood out? <small>Optional</small></label>
+    <label for="quick-note">Tap to add a note <small>Optional</small></label>
     <div id="quick-words" role="group" aria-label="Add or remove words in your note"></div>
-    <textarea id="quick-note" name="notes" rows="2" maxlength="10000" placeholder="Tap a word above or write your own…" aria-label="Quick note"></textarea>
+    <textarea id="quick-note" name="notes" rows="2" maxlength="10000" placeholder="Or write your own note…" aria-label="Quick note"></textarea>
     <details id="guided"><summary>Flavor notes &amp; intensities</summary><p class="help">Choose only what you noticed. Blank means unassessed. Zero means absent.</p><div id="guided-stages"></div></details>
 <details id="context"><summary>Member, date &amp; occasion</summary><div class="form-grid"><label>Member *<select name="member_id" required></select></label><label>Tasting date *<input name="tasted_on" type="date" required></label></div><label>Setting / occasion<input name="setting" maxlength="250" placeholder="Neat, with water…"></label></details>
 
