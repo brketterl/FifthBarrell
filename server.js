@@ -304,7 +304,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/live.js':'live.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/app.js':'app.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
         '/vendor/worker.min.js':'tesseract.js/dist/worker.min.js',

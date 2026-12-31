@@ -787,3 +787,35 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
  #live-board .eyebrow::before{animation:table-pulse 1.3s ease-out 2}
  @keyframes table-pulse{from{box-shadow:0 0 0 0 #ffd59b66}to{box-shadow:0 0 0 7px #ffd59b00}}
 }
+
+/* Blind flight ceremony */
+#unveil{box-sizing:border-box;width:min(430px,calc(100% - 24px));max-width:none;max-height:90dvh;overscroll-behavior:contain;padding:30px 22px 24px;border:1px solid #d8a675;border-radius:26px;background:radial-gradient(ellipse at 50% 36%,#703126,transparent 54%),linear-gradient(150deg,#201620,#482435);text-align:center;color:#fff5df;box-shadow:inset 0 0 0 6px #271823,inset 0 0 0 7px #dcb77655;overflow-wrap:anywhere}
+#unveil::backdrop{background:#100912ec;backdrop-filter:blur(16px)}
+#unveil .close{position:absolute;top:8px;right:8px;width:46px;height:46px;color:#ffe1af;font-size:28px;background:none;border:none}
+#unveil .eyebrow{display:block;color:#ffd48e;letter-spacing:.15em;font:700 12px/1.4 system-ui;text-transform:uppercase}
+#unveil-title{margin:0 26px 14px}
+#unveil-body{margin:auto;min-height:220px}
+#unveil-body p{color:#f7dace;margin:6px 0;font-size:15px}
+.unveil-count{display:grid;place-items:center;width:min(190px,54vw);aspect-ratio:1;border:1px solid #f9d28a;outline:1px dashed #f9d28a88;outline-offset:7px;border-radius:50%;font:88px Georgia;margin:26px auto;box-shadow:0 0 40px #ff972434}
+.unveil-glass{display:block;width:min(190px,44vw,24dvh);margin:0 auto}
+#unveil .unveil-name h2{font:normal clamp(25px,7vw,37px)/1.07 Georgia;color:#fff5df;margin:5px 0}
+.unveil-name+.unveil-name{margin-top:14px}
+.unveil-winner{border-block:1px solid #f8c37d66;margin-top:18px;padding:14px 0}
+.unveil-winner strong{display:block;font:23px Georgia;color:#ffda9a;margin-top:6px}
+#unveil-action{background:linear-gradient(105deg,#ffe2a1,#e8a456);color:#2a1421;border:0;border-radius:32px;width:100%;min-height:50px;font-weight:bold;margin-top:20px}
+.blind-ranks{background:var(--raised);border-radius:20px;border:1px solid var(--line);padding:18px;margin:14px 0;overflow-wrap:anywhere}
+.blind-ranks table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+.blind-ranks :is(th,td){white-space:normal;padding:12px 0;text-align:right;border-bottom:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
+.blind-ranks th:first-child{text-align:left;width:45%}
+.blind-ranks small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.blind-ranks button{width:100%;margin:16px 0 4px;min-height:48px}
+.live-actions:has([data-live-action=reveal], [data-live-action=preview]){flex-direction:column}
+.live-actions button{overflow-wrap:anywhere;min-height:46px;white-space:normal}
+@media(prefers-reduced-motion:no-preference){
+ .unveil-count{animation:unveil-beat .95s ease-out both}
+ .unveil-glass,.unveil-name,.unveil-winner{animation:unveil-rise .55s ease-out both}
+ .unveil-name{animation-delay:.15s}
+ .unveil-winner{animation-delay:.6s}
+ @keyframes unveil-beat{from{opacity:0;transform:scale(.84)}35%{opacity:1}to{transform:scale(1)}}
+ @keyframes unveil-rise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+}

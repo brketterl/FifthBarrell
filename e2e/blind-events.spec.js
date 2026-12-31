@@ -17,7 +17,8 @@ test('blind flight records anonymous impressions then reveals the selected bourb
     await expect(page.locator('#results-panel .group').first()).toContainText('Blind impressions');
     await page.locator('[data-panel=flight]').click();
     await page.getByRole('button',{name:'Enter bourbon & reveal',exact:true}).click();await pf.getByLabel('Look up a whiskey').fill('eagle');await pf.locator('.lookup-result').first().click();page.once('dialog',d=>d.accept());await pf.getByRole('button',{name:'Reveal bourbon',exact:true}).click();await expect(page.locator('.flight-card')).toContainText(record.name);await expect(page.locator('.flight-card')).toContainText('Glass A · Revealed');await expect(page.locator('[data-wish-pour]')).toBeVisible();
-    await page.locator('[data-panel=results]').click();
+    await expect(page.locator('#unveil-body')).toContainText(record.name);
+    await page.locator('#unveil-action').click();
     const row=page.locator('#results-panel .group').first();
     await expect(row).toContainText('Blind impressions');
     await expect(row).toContainText(record.name);

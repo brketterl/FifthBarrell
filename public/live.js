@@ -3,7 +3,7 @@ function flightProgress(source,eventId,viewer){
   const event=source.events.find(e=>String(e.id)===String(eventId));
   if(!event)return null;
   const pours=source.pours.filter(p=>p.event_id===event.id).map((p,i)=>({
-    id:p.id,name:p.revealed===0?p.blind_label||'Sample '+(i+1):resultName(p),done:new Set()
+    id:p.id,hidden:p.revealed===0,name:p.revealed===0?p.blind_label||'Sample '+(i+1):resultName(p),done:new Set()
   }));
   const index=new Map(pours.map(p=>[p.id,p]));
   const joined=new Set((source.attendance||[]).filter(row=>row.event_id===event.id).map(row=>row.member_id));
@@ -40,6 +40,11 @@ function liveCard(progress,example){
   else if(next)actions='<button type="button" class="primary" data-live-action="taste">Taste pour '+(pours.indexOf(next)+1)+' →</button>';
   else if(pours.length)actions='<button type="button" class="primary" data-live-action="results">View results →</button>';
   if(!example&&me&&!me.done)actions+='<button type="button" class="secondary" data-live-action="leave">Leave</button>';
+  const pending=progress.event.blind_mode&&pours.find(p=>p.hidden);
+  if(example&&complete)actions='<button type="button" class="primary" data-live-action="preview">Preview reveal</button>'+actions.replace('primary','secondary');
+  if(!example&&complete&&pending&&(currentUser.role==='admin'||event.host_member_id===currentUser.member_id)){
+    actions='<button type="button" class="primary" data-live-action="reveal">Reveal '+escape(pending.name)+'</button>'+actions.replace('primary','secondary');
+  }
   const attendees=people.map(m=>`<div class="live-person"><span class="avatar" aria-hidden="true">${escape(initials(m.name))}</span>
     <span>${escape(m.name)}${m===me?' (you)':''}</span>
     <b>${pours.length&&m.done===pours.length?'✓ Done':m.done+' / '+pours.length}</b>
@@ -92,12 +97,25 @@ function setupLive(){
     if(!button||changingAttendance)return;
     const action=button.dataset.liveAction;
     if(liveExample){
+      if(action==='preview'){
+        const demo=makeLiveExample();
+        demo.events[0].blind_mode=1;
+        demo.pours.forEach((p,i)=>Object.assign(p,{revealed:1,whiskey_name:['Copper Ridge','Ember Creek','Orchard Reserve'][i]}));
+        demo.tastings=demo.members.flatMap(m=>demo.pours.map(p=>({member_id:m.id,event_pour_id:p.id,score:[7,9,8][p.id-1]})));
+        presentReveal(demo.pours,demo,1,true);return;
+      }
       if(action!=='simulate')return;
       const progress=flightProgress(liveExample,1,null);
       const pour=progress.pours.find(p=>p.done.size<progress.people.length);
       if(!pour)liveExample=makeLiveExample();
       else liveExample.tastings.push({event_pour_id:pour.id,member_id:progress.people.find(m=>!pour.done.has(m.id)).id});
       renderLive();return;
+    }
+    if(action==='reveal'){
+      const event=state.events.find(e=>String(e.id)===selectedEventId);
+      const pour=state.pours.find(p=>p.event_id===event?.id&&!p.revealed);
+      if(event&&pour&&(currentUser.role==='admin'||event.host_member_id===currentUser.member_id))showPourForm(event,pour);
+      return;
     }
     if(action==='results'){showPanel('results');return;}
     if(action==='taste'){

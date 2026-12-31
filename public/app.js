@@ -225,7 +225,7 @@ $('#add-bottle').onclick=()=>bottleDialog(); $('#empty-add').onclick=()=>bottleD
 $('#bottle-form').elements.remaining.oninput=e=>$('#remaining-output').value=e.target.value+'%';
 async function submit(form,button,error,action) {
   button.disabled=true; error.textContent='';
-  try { await action(); await refresh(); form.closest('dialog').close(); } catch(e) { error.textContent=e.message; } finally { button.disabled=false; }
+  try { await action(); await refresh(); form.closest('dialog').close(); return true; } catch(e) { error.textContent=e.message; } finally { button.disabled=false; }
 }
 $('#member-form').onsubmit=async e=>{
   e.preventDefault(); const form=e.target;
@@ -365,7 +365,9 @@ $('#pour-form').elements.bottle_id.onchange=e=>{
 $('#pour-form').onsubmit=async e=>{
   e.preventDefault();const f=e.target;
   if(revealingPourId&&!confirm('Reveal this bourbon to everyone and attach its identity to the saved tasting records?'))return;
-  await submit(f,f.querySelector('[type=submit]'),$('#pour-error'),async()=>{await api(revealingPourId?'pours/'+revealingPourId+'/reveal':'events/'+pouringEventId+'/pours',revealingPourId?'PUT':'POST',Object.fromEntries(new FormData(f)));toast(revealingPourId?'Bourbon revealed. Tasting scores and notes preserved.':'Pour added to the flight.');});
+  const before=state,flight=pouringEventId,revealId=revealingPourId;
+  const saved=await submit(f,f.querySelector('[type=submit]'),$('#pour-error'),async()=>{await api(revealingPourId?'pours/'+revealingPourId+'/reveal':'events/'+pouringEventId+'/pours',revealingPourId?'PUT':'POST',Object.fromEntries(new FormData(f)));if(!revealId)toast('Pour added to the flight.');});
+  if(saved&&revealId)presentReveal(newlyRevealed(before,state,flight).filter(p=>p.id===revealId));
 };
 const tasteForm=$('#tasting-form'),tasteDialog=$('#tasting-dialog');
 const scoreInput=$('#taste-score'),quickNote=$('#quick-note');
@@ -618,6 +620,14 @@ async function handleNote(e){
 };
 $('#tasting-history').onclick=handleNote;
 $('#results-panel').onclick=handleNote;
+$('#results-panel').addEventListener('click',async e=>{
+  const button=e.target.closest('[data-share-flight]');
+  if(!button)return;
+  button.disabled=true;
+  try{await shareFlight(podiumCard(blindStandings(state,selectedEventId,currentUser.member_id)));}
+  catch{toast('Could not create the card. Please try again.');}
+  finally{button.disabled=false;}
+});
 $('#export-data').onclick=async()=>{
   try{const current=await api('state'),url=URL.createObjectURL(new Blob([JSON.stringify({application:'Fifth Barrel Society',version:1,exported_at:new Date().toISOString(),...current},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fifth-barrel-society-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){toast(e.message);}
 };
@@ -903,6 +913,7 @@ async function checkFlight(){
     currentUser.role=state.members.find(m=>m.id===currentUser.member_id)?.role||'member';
     render();renderHome();renderWishes();renderEvents();
     if(eventId!==selectedEventId)return;
+    if(tastingPanel==='live')presentReveal(newlyRevealed(before,state,eventId));
     for(const el of panel.querySelectorAll('details[data-expand]'))el.open=open.includes(el.dataset.expand);
     const table=panel.querySelector('.comparison-scroll');
     if(table&&tableX)table.scrollLeft=tableX;
@@ -1068,6 +1079,7 @@ function renderResults(){
   notes.forEach(t=>byPour.get(t.event_pour_id).push(t));
   $('#results-panel').innerHTML=notes.length?`<div class="collection-title"><h2>Flight results</h2></div>
     ${flightRecap(pours,byPour,currentUser.member_id)}
+    ${standingsMarkup(blindStandings(state,selectedEventId,currentUser.member_id))}
     <p class="help">Expand a pour for individual scores and notes.</p>
     ${pours.map(p=>{
       const list=byPour.get(p.id),mine=list.find(t=>t.member_id===currentUser.member_id);

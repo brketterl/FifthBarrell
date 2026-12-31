@@ -18,6 +18,7 @@ function harness(hostname='localhost'){
   });
   const run=code=>vm.runInContext(code,context);
   run(readFileSync(new URL('../public/live.js',import.meta.url),'utf8'));
+  run(readFileSync(new URL('../public/reveal.js',import.meta.url),'utf8'));
   run(readFileSync(new URL('../public/app.js',import.meta.url),'utf8'));
 
   run(readFileSync(new URL('../public/palate.js',import.meta.url),'utf8'));
@@ -603,4 +604,30 @@ test('live updates preserve an expanded pour when another member scores',()=>{
   run("state.tastings.push({member_id:4,event_pour_id:1});renderLive()");
   assert.equal(detail.open,true);
   assert.match(board.innerHTML,/7 of 12/);
+});
+
+test('blind standings wait for identities, preserve ties and keep private data off the podium',()=>{
+  const {run}=harness();
+  run(`
+    state=makeLiveExample();currentUser={member_id:1,role:'member'};
+    state.events[0].blind_mode=1;state.events[0].host_member_id=2;
+    state.tastings=state.members.flatMap(m=>state.pours.map(p=>({member_id:m.id,event_pour_id:p.id,
+      score:(m.id===1?[9,7,6]:m.id===2?[7,9,6]:[8,8,6])[p.id-1],notes:'secret'})));
+    const old=structuredCopy(state);
+    function structuredCopy(obj){return JSON.parse(JSON.stringify(obj));}
+    state.pours[0].revealed=1;state.pours[0].whiskey_name='<Oak>';
+  `);
+  assert.equal(run('blindStandings(state,1,1)'),null);
+  assert.equal(run('newlyRevealed(old,state,1).length'),1);
+  assert.equal(run('newlyRevealed(old,state,2).length'),0);
+  assert.doesNotMatch(run('liveCard(flightProgress(state,1,1),false)'),/data-live-action="reveal"/);
+  assert.match(run('currentUser.member_id=2;liveCard(flightProgress(state,1,2),false)'),/Reveal Glass B/);
+  run("state.pours.forEach(p=>p.revealed=1);const table=blindStandings(state,'1',1)");
+  assert.equal(run('table.rows.map(r=>r.rank).join()'),'1,1,3');
+  assert.equal(run('table.rows.map(r=>r.myRank).join()'),'1,2,3');
+  assert.match(run('standingsMarkup(table)'),/Tied for first/);
+  assert.match(run('standingsMarkup(table)'),/&lt;Oak&gt;/);
+  assert.doesNotMatch(run('JSON.stringify(podiumCard(table))'),/mine|myRank|Alex|secret|member_id/);
+  assert.equal(run('state.tastings.pop();podiumCard(blindStandings(state,1,1))'),null);
+  assert.equal(run('state.events[0].blind_mode=0;blindStandings(state,1,1)'),null);
 });
