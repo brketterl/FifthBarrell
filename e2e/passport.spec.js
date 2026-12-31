@@ -44,7 +44,13 @@ test('personal passport on a phone filters bottles, saves a region and returns t
     await expect(page.locator('#pass-count')).toHaveText('Passport details saved.');
     for(const width of [320,375,390,430]){
       await page.setViewportSize({width,height:720});
-      expect(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+      const layout=await modal.evaluate(el=>{
+        const edge=el.getBoundingClientRect().left+el.clientWidth;
+        const offenders=[...el.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().right>edge+1)
+          .slice(0,8).map(n=>[n.tagName,n.id,n.getAttribute('class'),Math.round(n.getBoundingClientRect().right-edge)]);
+        return {overflow:el.scrollWidth-el.clientWidth,offenders};
+      });
+      expect(layout.overflow,JSON.stringify({width,...layout})).toBeLessThanOrEqual(1);
     }
     await page.click('#passport .close');
     await page.click('#journal-panel [data-passport]');
