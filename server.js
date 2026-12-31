@@ -74,6 +74,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       ALTER TABLE bottles ADD COLUMN stars REAL CHECK(stars BETWEEN 0.5 AND 5 AND stars*2=CAST(stars*2 AS INTEGER));
       UPDATE bottles SET stars=legacy_stars; COMMIT;`);
   }
+  if(!bottleColumns.has('from_wish'))db.exec('ALTER TABLE bottles ADD COLUMN from_wish INTEGER NOT NULL DEFAULT 0');
   const auth=setupAuth(db,security);
   const guests=setupGuests(db);
   const story=setupStory(db,openaiLabel);
@@ -382,6 +383,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
           try{
             const removed=db.prepare('DELETE FROM wishes WHERE id=? AND member_id=? AND name=? AND release=?').run(Number(input.remove_wish_id),user.member_id,b.name,b.release);
             if(!removed.changes)throw Error('This pick changed. Uncheck removal to save the bottle separately.');
+            b.from_wish=1;keys.push('from_wish');
             const id=Number(db.prepare(`INSERT INTO bottles (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`).run(...keys.map(k=>b[k])).lastInsertRowid);
             db.exec('COMMIT');
             return send(res,201,{id,...b});
@@ -397,7 +399,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/activity.js':'activity.js','/feed.js':'feed.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/qr.js':'qrcode-generator/dist/qrcode.js',
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',

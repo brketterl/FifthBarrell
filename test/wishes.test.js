@@ -82,6 +82,7 @@ test('society can share picks while ownership stays with the signed-in member',a
   assert.equal(final.wishes[0].member_id,member.id);
   assert.equal(final.bottles.length,1);
   assert.equal(final.sightings.length,2);
+  assert.equal(final.bottles[0].from_wish,1);
   assert.equal(final.bottles[0].proof,101.5);
   assert.equal(final.bottles[0].price,null);
   assert.equal((await call('wishes',host,{...pick,details:{proof:900}})).status,400);

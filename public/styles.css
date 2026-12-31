@@ -1062,3 +1062,37 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
  #story-body:not([hidden]){animation:rise-in .36s ease-out}
 }
 @keyframes story-turn{to{transform:rotate(360deg)}}
+
+/* Society activity */
+#home-activity{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;margin:16px 0;padding:14px 16px;background:radial-gradient(ellipse at right top,#81432f,transparent 65%),#36202f;color:#fff3df;border-radius:20px;border:1px solid #75412e;text-align:left;font:23px Georgia;white-space:normal}
+#home-activity svg,#home-activity>span:last-child{color:#ffcf8a}
+#activity-preview{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:14px/1.5 system-ui;color:#f2ded3;margin-top:3px}
+#activity-dialog{width:min(530px,calc(100% - 18px));max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:0 0 max(16px,env(safe-area-inset-bottom));background:var(--panel);color:var(--ink);border:0;border-radius:22px}
+.activity-head{position:sticky;top:0;z-index:1;background:linear-gradient(125deg,#241724,#502736 72%,#82442d);padding:12px}
+.activity-title{display:flex;align-items:center;margin:0 0 12px 4px}
+#activity-heading{font:clamp(23px,6.5vw,32px)/1.1 Georgia;color:#fff3dd;margin:0 auto 0 0}
+.activity-title button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;background:transparent;color:#ffe1b5;border:0;font-size:27px;border-radius:50%}
+.activity-filters{display:grid;grid-template-columns:.75fr 1.3fr 1fr 1fr;gap:2px;background:#180e1977;border-radius:16px;padding:3px}
+.activity-filters button{min-width:0;padding:4px 1px;min-height:44px;font:600 14px system-ui;border:0;background:transparent;color:#ffeed8;border-radius:13px;transition:background-color .2s}
+.activity-filters [aria-pressed=true]{background:#ffd193;color:#35202a}
+#activity-info:not(:empty){color:#ffe3b8;font-size:14px;margin:8px 4px 0}
+#activity-list{padding:0 16px}
+#activity-list h3{font:700 13px system-ui;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 5px}
+#activity-list .activity-row{display:grid;grid-template-columns:40px minmax(0,1fr) 20px;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:14px 0;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer;list-style:none}
+#activity-list .activity-row::-webkit-details-marker{display:none}
+.activity-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f6e4ca;color:#813f2e}
+.activity-row[data-activity=flight] .activity-symbol{background:#502636;color:#ffd59c}
+.activity-row[data-activity=spotted] .activity-symbol{background:#dbebe2;color:#25513f}
+.activity-row small{display:block;color:var(--muted);font:14px/1.4 system-ui}
+.activity-row strong{display:block;font:21px/1.16 Georgia;margin:3px 0}
+.activity-row span:last-child{font-size:20px}
+.activity-bottle[open] summary span:last-child{transform:rotate(180deg)}
+.activity-bottle>div{padding:8px 0 10px 50px;overflow-wrap:anywhere}
+.activity-bottle button{min-height:46px;white-space:normal}
+#activity-more{width:calc(100% - 32px);margin:12px 16px 0;min-height:48px}
+.activity-empty{padding:16px 0;color:var(--muted);line-height:1.55}
+@media(prefers-reduced-motion:no-preference){
+ #activity-dialog[open] #activity-list,.activity-bottle[open]>div{animation:rise-in .25s ease-out}
+ #home-activity svg circle:last-child{animation:activity-light 2s ease-in-out 3}
+}
+@keyframes activity-light{50%{opacity:.35}}

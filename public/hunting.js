@@ -32,7 +32,13 @@
       ${hasPrices?'<button class="hunt-link" data-history="'+w.id+'">Price history →</button>':''}
     </div>`;
   }
-  window.hunting={summary,actions};
+  window.hunting={summary,actions,openSighting(id){
+    const spot=spots().find(s=>s.id===id);
+    if(!spot){toast('This sighting is no longer available.');return;}
+    openHistory(spot);
+    const row=history.querySelector('[data-sighting-id="'+id+'"]');
+    row?.focus({preventScroll:true});row?.scrollIntoView({block:'center'});
+  }};
   function openHistory(w=null){
     selected=w;form.hidden=true;history.hidden=false;
     $('#hunt-title').textContent=w?'Price history':'Society sightings';
@@ -42,7 +48,7 @@
       (list.length?'<p class="help">Shelf prices when spotted. Stock may change.</p>':'')+
       list.map(s=>{
         const own=state.wishes.find(p=>p.member_id===currentUser.member_id&&matches(p,s));
-        return `<article class="hunt-post">
+        return `<article class="hunt-post" tabindex="-1" data-sighting-id="${s.id}">
           ${s.unread?'<span class="eyebrow">New for you</span>':''}
           ${w?'':'<h3>'+escape(title(s))+'</h3>'}
           <strong>${money(s.cents/100)} · ${escape(s.store)}</strong>
@@ -151,15 +157,19 @@
     const before=state,viewer=currentUser.id;
     checking=true;
     try{
-      const update=await api('state?since='+encodeURIComponent(checkedRevision||before.revision)+'&account='+viewer);
+      const update=await api('state?since='+encodeURIComponent($('#home-view').hidden?(checkedRevision||before.revision):before.revision)+'&account='+viewer);
       if(update.unchanged||before!==state||currentUser?.id!==viewer||busy||document.querySelector('dialog[open]'))return;
       checkedRevision=update.revision;
+      if(!$('#home-view').hidden){
+        state=update;render();renderEvents();renderWishes();renderHome();return;
+      }
       if(JSON.stringify(before.sightings)===JSON.stringify(update.sightings)&&JSON.stringify(before.wishes)===JSON.stringify(update.wishes))return;
       // Refresh just the wishlist. Preserve the revision for the rest of the app.
       state.wishes=update.wishes;state.sightings=update.sightings;state.members=update.members;
       renderWishes();
     }catch{}finally{checking=false;}
   }
+  $('#home-nav').addEventListener('click',check);
   $('#wishlist-nav').addEventListener('click',check);
   document.addEventListener('visibilitychange',check);
   window.setInterval(check,60000);
