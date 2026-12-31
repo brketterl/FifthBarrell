@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fifth Barrel">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/reveal.js" defer></script><script src="/planner.js" defer></script><script src="/app.js" defer></script><script src="/vendor/qr.js" defer></script><script src="/story.js" defer></script><script src="/display.js" defer></script><script src="/palate.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/hunting.js" defer></script><script src="/label-ai.js" defer></script><script type="module" src="/builder.js"></script><script type="module" src="/feed.js"></script><script type="module" src="/tonight.js"></script></head>
+<script src="/appearance.js"></script><link rel="stylesheet" href="/styles.css"><script src="/live.js" defer></script><script src="/reveal.js" defer></script><script src="/planner.js" defer></script><script src="/app.js" defer></script><script src="/vendor/qr.js" defer></script><script src="/story.js" defer></script><script src="/display.js" defer></script><script src="/palate.js" defer></script><script src="/passport.js" defer></script><script src="/society.js" defer></script><script src="/research.js" defer></script><script src="/scan.js" defer></script><script src="/photos.js" defer></script><script src="/hunting.js" defer></script><script src="/label-ai.js" defer></script><script type="module" src="/builder.js"></script><script type="module" src="/feed.js"></script><script type="module" src="/tonight.js"></script></head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="sprite"><symbol id="rocks" viewBox="0 0 300 310" fill="none">
 <defs>
@@ -113,7 +113,7 @@
 <div id="live-board"></div></div>
 <div id="results-panel" hidden></div>
 <div id="journal-panel" hidden>
-<button class="secondary" id="journal-palate" aria-haspopup="dialog" aria-controls="palate-dialog">My palate →</button>
+<div class="journal-personal"><button class="secondary" id="journal-palate" aria-haspopup="dialog" aria-controls="palate-dialog">My palate →</button><button class="secondary" type="button" data-passport aria-haspopup="dialog">Bottle passport →</button></div>
 <div class="collection-title"><h2>Tasting journal</h2><button class="secondary" id="export-data">Export society data</button></div>
 <div class="toolbar"><input type="search" id="journal-search" placeholder="Find a bottle, event or note" aria-label="Search tasting notes"><select id="taster-filter" aria-label="Filter tastings by member"></select></div>
 <p id="note-count" role="status"></p><div id="tasting-history"></div></div>
@@ -175,8 +175,16 @@
 <p id="night-info" role="status"></p>
 <button type="button" id="night-demo" class="secondary" hidden>Try a sample cabinet</button>
 </dialog>
+<dialog id="passport" aria-labelledby="passport-title">
+<div class="pass-head"><div><div class="eyebrow">FIFTH BARREL SOCIETY</div><h2 id="passport-title">Bottle passport</h2></div>
+<button type="button" class="close" aria-label="Close passport" autofocus>×</button></div>
+<div id="pass-content"></div>
+</dialog>
 <dialog id="palate-dialog" aria-labelledby="palate-title">
 <header><h2 id="palate-title">My palate</h2><button type="button" class="icon-button close" aria-label="Close palate profile" autofocus>×</button></header>
+<button type="button" data-passport class="passport-link" aria-haspopup="dialog">
+<svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="2" width="24" height="30" rx="4"/><path d="M7 2v30m5-6h10M11 15h12"/><circle cx="17" cy="15" r="6"/><ellipse cx="17" cy="15" rx="2.5" ry="6"/></svg>
+<span>Bottle passport<small>Discoveries &amp; milestones</small></span>→</button>
 <button type="button" class="secondary" id="palate-example" hidden>Preview with sample data</button>
 <div id="palate-switch" role="group" aria-label="Tastings to include">
 <button type="button" id="palate-all" aria-pressed="true">All scores</button>
