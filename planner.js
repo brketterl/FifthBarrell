@@ -55,7 +55,7 @@ export function setupPlanner(db,events){
       if(!['going','maybe','no'].includes(input.answer))throw Error('Choose an RSVP.');
       atomic(()=>{
         db.prepare('INSERT OR REPLACE INTO replies VALUES(?,?,?)').run(id,me,input.answer);
-        if(input.answer==='no')db.prepare('DELETE FROM commitments WHERE event_id=? AND member_id=?').run(id,me);
+        if(input.answer!=='going')db.prepare('DELETE FROM commitments WHERE event_id=? AND member_id=?').run(id,me);
       });
     }else if(action==='bottle'){
       if(typeof input.bottle!=='string'||input.bottle.length>150)throw Error('Use a bottle name up to 150 characters.');
@@ -68,7 +68,7 @@ export function setupPlanner(db,events){
       }
     }else if(action==='launch'){
       atomic(()=>{
-        const bottles=db.prepare('SELECT * FROM commitments WHERE event_id=? ORDER BY rowid').all(id);
+        const bottles=db.prepare('SELECT * FROM commitments WHERE event_id=? ORDER BY '+(event.blind_mode?'random()':'rowid')).all(id);
         if(input.count!==bottles.length)throw Error('Bottle count changed. Refresh before starting.');
         bottles.forEach((b,i)=>{
           const sample='Sample '+(i+1);
@@ -89,6 +89,8 @@ export function setupPlanner(db,events){
       const p=plans.get(e.id);
       if(!p)return e;
       const host=user.member_id===e.host_member_id||user.role==='admin';
+      // A contributor must not be able to match their own bottle to a blind sample.
+      if(p.launched&&!host)return {...e,plan:{launched:1,host:false}};
       const all=bottles.all(e.id);
       const plan={...p,host,count:all.length,bottles:all.filter(b=>!e.blind_mode||host||b.member_id===user.member_id)};
       if(!p.launched){

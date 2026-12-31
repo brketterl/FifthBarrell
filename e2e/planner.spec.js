@@ -58,6 +58,10 @@ test('plan a blind night, RSVP on Home, follow the invite and launch the same ev
     await expect(page.locator('#live-board')).toContainText('Sample 1');
     await page.click('[data-panel=flight]');
     await expect(page.locator('.host-key')).toContainText('Hidden Rye');
+    await page.click('[data-reveal-pour]');
+    await expect(page.locator('#pour-form [name=whiskey_name]')).toHaveValue('Hidden Rye');
+    const data=await (await phone.request.get(base+'/api/state')).json();
+    expect(JSON.stringify(data)).not.toContain('Hidden Rye');
     await phone.reload();
     await phone.click('#events-nav');
     await expect(phone.locator('#event-content')).toContainText('Sample 1');

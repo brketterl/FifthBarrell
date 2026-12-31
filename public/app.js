@@ -353,6 +353,10 @@ function showPourForm(event,reveal=null){
   $('#pour-title').textContent=reveal?'Reveal '+reveal.blind_label:blind?'Add an anonymous sample':'Add a pour to the flight';
   $('#pour-name-label').textContent=blind?'Sample name *':'Whiskey name *';
   f.querySelector('[type=submit]').textContent=reveal?'Reveal bourbon':blind?'Add sample':'Add pour';
+  if(reveal&&event.plan?.host){
+    const pick=event.plan.bottles.find(b=>b.sample===reveal.blind_label);
+    if(pick)f.elements.whiskey_name.value=pick.bottle;
+  }
   if(blind)f.elements.whiskey_name.value='Sample '+(state.pours.filter(p=>p.event_id===event.id).length+1);
   syncStrength('pour');
   $('#pour-error').textContent='';$('#pour-dialog').showModal();

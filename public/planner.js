@@ -121,7 +121,7 @@ function setupNightPlanner(){
       }catch(err){if(err.name!=='AbortError')prompt('Copy this member invite',text+' '+url);}
       return;
     }
-    if(reply===p.mine||reply==='no'&&own&&!confirm('Decline and withdraw your bottle?'))return;
+    if(reply===p.mine||reply&&reply!=='going'&&own&&!confirm('Change your RSVP and withdraw your bottle?'))return;
     if(action==='cancel'&&!confirm('Delete this gathering, all replies and bottle commitments?'))return;
     if(action==='launch'&&!confirm('Start the flight with '+p.count+' committed bottle(s)? Planning will close. You can add more pours during the flight.'))return;
     const fromHome=!!button.closest('#home-plan');
@@ -132,7 +132,7 @@ function setupNightPlanner(){
       else if(action==='withdraw')await update(id,'bottle',{bottle:''});
       else await update(id,'reply',{answer:reply});
       await refresh();
-      if(action==='launch'&&String(id)===selectedEventId){showPanel(p.count?'live':'flight');toast('Flight started.');}
+      if(action==='launch'&&String(id)===selectedEventId){showPanel(p.count?'live':'flight');toast(e.blind_mode&&p.count?'Flight started. Find your private sample key under Flight.':'Flight started.');}
       if(reply){
         toast('RSVP saved · '+answers[reply]);
         document.querySelector((fromHome?'#home-plan':'#event-content')+' [data-plan="'+id+'"][data-reply="'+reply+'"]')?.focus({preventScroll:true});
