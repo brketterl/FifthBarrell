@@ -1111,6 +1111,7 @@ function renderResults(){
   $('#results-panel').innerHTML=notes.length?`<div class="collection-title"><h2>Flight results</h2></div>
     ${flightRecap(pours,byPour,currentUser.member_id)}
     ${standingsMarkup(blindStandings(state,selectedEventId,currentUser.member_id))}
+    ${window.flightStory?.button(selectedEventId,pours)||''}
     <p class="help">Expand a pour for individual scores and notes.</p>
     ${pours.map(p=>{
       const list=byPour.get(p.id),mine=list.find(t=>t.member_id===currentUser.member_id);

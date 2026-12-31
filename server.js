@@ -1,3 +1,4 @@
+import {setupStory} from './story.js';
 import {setupPlanner} from './planner.js';
 import http from 'node:http';
 import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
@@ -75,6 +76,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
   }
   const auth=setupAuth(db,security);
   const guests=setupGuests(db);
+  const story=setupStory(db,openaiLabel);
   const planner=setupPlanner(db,events);
   const catalogById=new Map(catalog.map(b=>[b.id,b]));
   const withLabel=row=>({...row,...('photo_id' in row?{photo:photos.info(row.photo_id)}:{}),label:row.label??catalogById.get(row.catalog_id)?.label??'',expression:row.expression??catalogById.get(row.catalog_id)?.expression??''});
@@ -161,6 +163,12 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
             if(['POST','PUT'].includes(req.method)){const input=await body(req);if(!admin&&Number(input.member_id)!==user.member_id)return send(res,403,{error:'Choose your own member profile.'});req.savedBody=input;}
           }
         }
+      }
+      const recap=url.pathname.match(/^\/api\/story\/(\d+)$/);
+      if(recap&&req.method==='POST'){
+        if(!user)return send(res,401,{error:'Sign in to read the recap.'});
+        const result=await story(Number(recap[1]));
+        return result?send(res,200,result):send(res,409,{error:'Refresh the flight. Recaps need completed scoring and all bottles revealed.'});
       }
       if(url.pathname==='/api/tonight'&&req.method==='POST'){
         if(!user)return send(res,401,{error:'Please sign in.'});
@@ -389,7 +397,7 @@ export function createApp(dbPath = join(root, 'data', 'society.sqlite'), {allowU
       if (url.pathname.startsWith('/api/')) return send(res,404,{error:'Not found.'});
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'Method not allowed.'});
       const files={'/':'index.html','/appearance.js':'appearance.js','/sw.js':'sw.js',
-        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
+        '/manifest.webmanifest':'manifest.webmanifest','/icon-180.png':'icon-180.png','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/research.js':'research.js','/story.js':'story.js','/planner.js':'planner.js','/app.js':'app.js','/hunting.js':'hunting.js','/tonight.js':'tonight.js','/pour-picker.js':'pour-picker.js','/guest':'guest.html','/guest.js':'guest.js','/display.js':'display.js','/live.js':'live.js','/reveal.js':'reveal.js','/palate.js':'palate.js','/society.js':'society.js','/styles.css':'styles.css','/logo.svg':'logo.svg','/scan.js':'scan.js','/photos.js':'photos.js','/label-ai.js':'label-ai.js'};
       const vendor={
         '/vendor/qr.js':'qrcode-generator/dist/qrcode.js',
         '/vendor/tesseract.js':'tesseract.js/dist/tesseract.min.js',
