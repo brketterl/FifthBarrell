@@ -53,6 +53,11 @@ test('display QR opens a scoped phone tasting and follows the blind reveal',asyn
     await expect(g.locator('#guest-progress')).toContainText('1 of 2');
     await g.click('#guest-skip');
     await expect(g.locator('#guest-progress')).toContainText('2 of 2');
+    // Both pours need two ratings to qualify for the podium.
+    await g.click('#guest-list button:nth-child(2)');
+    await g.click('#guest-scores button:nth-child(6)');
+    await g.click('#guest-rate .primary');
+    await expect(g.locator('#guest-list')).toContainText('6/10');
     await g.reload();
     await expect(g.locator('#guest-list')).toContainText('9/10');
     await expect(page.locator('#tv-stage')).toContainText('Alex (guest)',{timeout:9000});
