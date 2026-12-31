@@ -798,7 +798,6 @@ function openFlight(id,start=false){
   else if(start)$('#resume-flight')?.click();
 }
 function renderHome(){
-  window.activityFeed?.preview();
   const today=localDate(),upcoming=window.nextGathering?.(today);
   let featured=featuredFlight(today);
   const planned=upcoming&&(!featured||featured.event.ended||featured.event.event_date!==today||!featured.pours.length);

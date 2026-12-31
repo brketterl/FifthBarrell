@@ -20,7 +20,31 @@ test('society feed on a narrow phone stays private, filters, refreshes and opens
     await page.setViewportSize({width:320,height:720});
     await page.goto(base);
     await expect(page.locator("#my-profile")).toBeVisible();
-    await page.click('#home-activity');
+    await expect(page.locator('#home-view [aria-controls=activity-dialog]')).toHaveCount(0);
+    for(const width of [1024,430,390,375,320]){
+      await page.setViewportSize({width,height:720});
+      const nav=page.locator('.sidebar .nav');
+      await expect(nav).toHaveCount(6);
+      expect(await nav.evaluateAll(buttons=>buttons.every(b=>b.clientWidth>=44&&b.clientHeight>=44&&b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().right<=innerWidth))).toBeTruthy();
+      if(width<=800){
+        const gap=await nav.evaluateAll(buttons=>{
+          const labels=buttons.map(b=>{
+            const range=document.createRange();
+            range.selectNodeContents(b.id==='activity-nav'?b.querySelector('span'):[...b.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()));
+            return range.getBoundingClientRect();
+          });
+          return Math.min(...labels.slice(1).map((label,i)=>label.left-labels[i].right));
+        });
+        expect(gap,'Navigation label spacing at '+width+'px').toBeGreaterThanOrEqual(4);
+      }
+      await expect(page.locator('#activity-nav span span')).toBeVisible({visible:width>800});
+    }
+    await page.click('#cabinet-nav');
+    await page.click('.sidebar #activity-nav');
+    await page.click('#activity-dialog .close');
+    await expect(page.locator('#cabinet-view')).toBeVisible();
+    await page.click('#home-nav');
+    await page.click('#activity-nav');
     const feed=page.locator('#activity-dialog');
     await expect(feed).toContainText('will appear here');
     const wish={name:'Orchard Rye',release:'2026',note:'PRIVATE wish'};
@@ -44,7 +68,7 @@ test('society feed on a narrow phone stays private, filters, refreshes and opens
     await page.click('[data-activity=wish]');
     await expect(page.locator('#bottle-form [name=name]')).toHaveValue('Cask & Field <Reserve>');
     await page.keyboard.press('Escape');
-    await page.click('#home-activity');
+    await page.click('#activity-nav');
     await page.click('[data-activity-filter=finds]');
     await expect(feed).not.toContainText('Casey');
     await page.click('[data-activity=spotted]');
@@ -52,7 +76,7 @@ test('society feed on a narrow phone stays private, filters, refreshes and opens
     await page.click('#hunt-dialog .close');
     expect((await page.request.delete(base+'/api/sightings/'+spot.id)).ok()).toBeTruthy();
     expect((await page.request.put(base+'/api/pours/'+pour.id+'/reveal',{data:{whiskey_name:'Revealed'}})).ok()).toBeTruthy();
-    await page.click('#home-activity');
+    await page.click('#activity-nav');
     await page.click('#activity-refresh');
     await expect(feed).toContainText('Blind night');
     await expect(feed.locator('[data-activity=spotted]')).toHaveCount(0);

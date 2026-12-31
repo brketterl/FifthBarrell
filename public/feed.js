@@ -1,7 +1,7 @@
 import {activityRows} from './activity.js';
 
 const panel=$('#activity-dialog'),list=$('#activity-list'),more=$('#activity-more');
-const preview=$('#activity-preview'),info=$('#activity-info'),reload=$('#activity-refresh');
+const info=$('#activity-info'),reload=$('#activity-refresh');
 const verbs={found:'found a wishlist bottle',spotted:'spotted a bottle',cabinet:'added to their cabinet'};
 const shapes={
   cabinet:'M10 3h4v8l3 4v6H7v-6l3-4z M10 6h4 M7 16h10',
@@ -12,11 +12,6 @@ const shapes={
 const icon=kind=>`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="${shapes[kind]}"/></svg>`;
 let rows=[],filter='all',limit=12,updating=false;
 const context=r=>r.kind==='flight'?'Flight complete · '+r.count+(r.count===1?' pour':' pours'):r.actor+' '+verbs[r.kind];
-function previewRows(){
-  rows=activityRows(state,localDate());
-  const first=rows[0];
-  preview.textContent=first?context(first)+' · '+first.title:'Cabinet additions, finds and finished flights';
-}
 function day(date){
   const d=new Date(date+'T12:00:00');
   const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
@@ -48,10 +43,8 @@ function draw(){
   more.hidden=matches.length<=limit;
   more.textContent='Show '+Math.min(12,matches.length-limit)+' more';
 }
-window.activityFeed={preview:previewRows};
-if(currentUser&&state.revision)previewRows();
-$('#home-activity').onclick=()=>{
-  filter='all';limit=12;info.textContent='';previewRows();draw();panel.showModal();panel.scrollTop=0;
+$('#activity-nav').onclick=()=>{
+  filter='all';limit=12;info.textContent='';rows=activityRows(state,localDate());draw();panel.showModal();panel.scrollTop=0;
 };
 panel.querySelector('.activity-filters').onclick=e=>{
   const b=e.target.closest('[data-activity-filter]');
@@ -68,7 +61,7 @@ reload.onclick=async()=>{
   updating=true;reload.disabled=true;info.textContent='Checking for updates…';
   try{
     await refresh();
-    if(panel.open){draw();info.textContent='Activity updated.';panel.scrollTop=0;}
+    if(panel.open){rows=activityRows(state,localDate());draw();info.textContent='Activity updated.';panel.scrollTop=0;}
   }catch{info.textContent='Couldn’t update. Check your connection and try again.';}
   finally{updating=false;reload.disabled=false;}
 };

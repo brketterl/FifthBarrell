@@ -296,7 +296,7 @@ progress::-moz-progress-bar{background:#b46429}
 }
 @media(max-width:800px){
  main{margin-left:0;padding:0 16px calc(95px + env(safe-area-inset-bottom))}
- .sidebar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset:auto 0 0;width:100%;height:auto;gap:0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -5px 24px #24111f18;overflow:visible;background:#291b26}
+ .sidebar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;inset:auto 0 0;width:100%;height:auto;gap:0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -5px 24px #24111f18;overflow:visible;background:#291b26}
  .sidebar .brand,.sidebar .sidebar-bottom{display:none}
  .sidebar .nav{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;margin:0;padding:7px 0;min-height:60px}
  .sidebar .nav.active{background:transparent}
@@ -1064,9 +1064,11 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 @keyframes story-turn{to{transform:rotate(360deg)}}
 
 /* Society activity */
-#home-activity{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;margin:16px 0;padding:14px 16px;background:radial-gradient(ellipse at right top,#81432f,transparent 65%),#36202f;color:#fff3df;border-radius:20px;border:1px solid #75412e;text-align:left;font:23px Georgia;white-space:normal}
-#home-activity svg,#home-activity>span:last-child{color:#ffcf8a}
-#activity-preview{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:14px/1.5 system-ui;color:#f2ded3;margin-top:3px}
+#activity-nav span{font:inherit;margin:0;vertical-align:baseline}
+#activity-nav>span{display:block}
+#activity-nav svg{flex:none}
+@media(max-width:800px){#activity-nav span span{display:none}}
+@media(min-width:361px) and (max-width:389px){.sidebar .nav{font-size:11.5px}}
 #activity-dialog{width:min(530px,calc(100% - 18px));max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:0 0 max(16px,env(safe-area-inset-bottom));background:var(--panel);color:var(--ink);border:0;border-radius:22px}
 .activity-head{position:sticky;top:0;z-index:1;background:linear-gradient(125deg,#241724,#502736 72%,#82442d);padding:12px}
 .activity-title{display:flex;align-items:center;margin:0 0 12px 4px}
@@ -1093,6 +1095,4 @@ html[data-theme=dark] .live-person progress::-webkit-progress-bar{background:#5b
 .activity-empty{padding:16px 0;color:var(--muted);line-height:1.55}
 @media(prefers-reduced-motion:no-preference){
  #activity-dialog[open] #activity-list,.activity-bottle[open]>div{animation:rise-in .25s ease-out}
- #home-activity svg circle:last-child{animation:activity-light 2s ease-in-out 3}
 }
-@keyframes activity-light{50%{opacity:.35}}
